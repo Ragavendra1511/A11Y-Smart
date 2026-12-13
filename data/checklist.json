@@ -1,0 +1,1443 @@
+{
+  "meta": {
+    "standard": "WCAG 2.2",
+    "conformanceTarget": "AA (includes all Level A and Level AA success criteria)",
+    "scope": "Level A and AA only. 4.1.1 Parsing is omitted because it was removed in WCAG 2.2.",
+    "resultOptions": [
+      "untested",
+      "pass",
+      "fail",
+      "na",
+      "cantTell"
+    ],
+    "automationValues": {
+      "partial": "axe-core can detect some failures, but a manual check is still required to confirm a pass",
+      "none": "No reliable automated test, manual evaluation only"
+    },
+    "notes": [
+      "axeRules are axe-core 4.x rule IDs. Verify them against the axe-core version you bundle, because rule IDs and tags change between releases.",
+      "howToTest steps are starter guidance for testers. Refine them against the W3C Understanding and Techniques documents and your organisation's testing methodology.",
+      "Result values map to EARL outcomes used by WCAG-EM: pass, fail, na (inapplicable), cantTell, untested."
+    ]
+  },
+  "criteria": [
+    {
+      "id": "1.1.1",
+      "title": "Non-text Content",
+      "principle": "Perceivable",
+      "guideline": "1.1 Text Alternatives",
+      "level": "A",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "image-alt",
+        "input-image-alt",
+        "role-img-alt",
+        "svg-img-alt",
+        "area-alt",
+        "object-alt"
+      ],
+      "appliesWhen": "Page has images, icons, SVG, image buttons, image maps or CAPTCHA",
+      "tools": [
+        "screen reader",
+        "browser dev tools"
+      ],
+      "howToTest": [
+        "Review each informative image and confirm the alt text conveys the same purpose or information.",
+        "Confirm decorative images are hidden from assistive technology (alt=\"\", role=\"presentation\" or CSS background).",
+        "Check functional images (linked images, image buttons) describe the action or destination, not the picture.",
+        "Check complex images (charts, diagrams, maths) have a long description or equivalent text nearby.",
+        "If a CAPTCHA is present, confirm it has a text description of its purpose and an alternative modality."
+      ],
+      "failsIf": "Alt text is missing, inaccurate, redundant or unhelpful, or an informative image is hidden from assistive technology.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "1.2.1",
+      "title": "Audio-only and Video-only (Prerecorded)",
+      "principle": "Perceivable",
+      "guideline": "1.2 Time-based Media",
+      "level": "A",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page has prerecorded audio-only or video-only content",
+      "tools": [
+        "media player",
+        "screen reader"
+      ],
+      "howToTest": [
+        "For audio-only content, confirm a text transcript is provided.",
+        "For video-only content, confirm a text description or an audio track presents the same information.",
+        "Confirm the alternative is easy to find next to the media."
+      ],
+      "failsIf": "No transcript or equivalent alternative exists, or it omits information from the media.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/audio-only-and-video-only-prerecorded",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "1.2.2",
+      "title": "Captions (Prerecorded)",
+      "principle": "Perceivable",
+      "guideline": "1.2 Time-based Media",
+      "level": "A",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "video-caption"
+      ],
+      "appliesWhen": "Page has prerecorded video with audio",
+      "tools": [
+        "media player"
+      ],
+      "howToTest": [
+        "Play the video with sound and turn captions on.",
+        "Confirm captions are accurate and synchronised with the audio.",
+        "Confirm captions identify speakers and include meaningful non-speech sounds."
+      ],
+      "failsIf": "Captions are missing, inaccurate, out of sync or incomplete.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/captions-prerecorded",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "1.2.3",
+      "title": "Audio Description or Media Alternative (Prerecorded)",
+      "principle": "Perceivable",
+      "guideline": "1.2 Time-based Media",
+      "level": "A",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page has prerecorded synchronised media with important visual information",
+      "tools": [
+        "media player",
+        "screen reader"
+      ],
+      "howToTest": [
+        "Identify visual information not conveyed by the dialogue or soundtrack.",
+        "Confirm an audio description track or a full text alternative (transcript including visual details) is provided."
+      ],
+      "failsIf": "Visual-only information is not available through audio description or a text alternative.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/audio-description-or-media-alternative-prerecorded",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "1.2.4",
+      "title": "Captions (Live)",
+      "principle": "Perceivable",
+      "guideline": "1.2 Time-based Media",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page has live synchronised audio such as webcasts or live streams",
+      "tools": [
+        "media player"
+      ],
+      "howToTest": [
+        "During a live stream, confirm captions are available.",
+        "Confirm captions are reasonably accurate and keep pace with the audio."
+      ],
+      "failsIf": "Live audio has no captions.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/captions-live",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "1.2.5",
+      "title": "Audio Description (Prerecorded)",
+      "principle": "Perceivable",
+      "guideline": "1.2 Time-based Media",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page has prerecorded video with audio",
+      "tools": [
+        "media player",
+        "screen reader"
+      ],
+      "howToTest": [
+        "Identify visual information that is not already conveyed in the main audio.",
+        "Confirm a synchronised audio description track (or an extended description version) is available and can be selected."
+      ],
+      "failsIf": "Important visual information is not described in an audio track.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/audio-description-prerecorded",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "1.3.1",
+      "title": "Info and Relationships",
+      "principle": "Perceivable",
+      "guideline": "1.3 Adaptable",
+      "level": "A",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "aria-required-children",
+        "aria-required-parent",
+        "list",
+        "listitem",
+        "definition-list",
+        "dlitem",
+        "th-has-data-cells",
+        "td-headers-attr",
+        "scope-attr-valid",
+        "label",
+        "p-as-heading"
+      ],
+      "appliesWhen": "Always",
+      "tools": [
+        "browser dev tools",
+        "screen reader",
+        "Accessibility Insights / axe"
+      ],
+      "howToTest": [
+        "Check headings use real heading elements (h1 to h6) in a logical hierarchy.",
+        "Check lists use ul, ol or dl and not line breaks or symbols.",
+        "Check data tables use th with correct scope or headers, and captions where needed.",
+        "Check form fields are programmatically associated with labels, and related controls are grouped (fieldset/legend or role=group).",
+        "Check landmarks and regions are used to identify page areas.",
+        "Confirm with a screen reader that visual relationships (grouping, emphasis, required state) are also conveyed in code."
+      ],
+      "failsIf": "Structure or relationships shown visually are not available programmatically.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "1.3.2",
+      "title": "Meaningful Sequence",
+      "principle": "Perceivable",
+      "guideline": "1.3 Adaptable",
+      "level": "A",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Always",
+      "tools": [
+        "keyboard",
+        "screen reader",
+        "browser dev tools (disable CSS)"
+      ],
+      "howToTest": [
+        "Read the page with a screen reader or with CSS disabled and compare the order with the visual order.",
+        "Check for CSS that reorders content (flex/grid order, absolute positioning, floats) and changes meaning.",
+        "Confirm that sequence-dependent content (instructions, steps, tables) is read in the correct order."
+      ],
+      "failsIf": "Reading order in the DOM changes the meaning of the content.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "1.3.3",
+      "title": "Sensory Characteristics",
+      "principle": "Perceivable",
+      "guideline": "1.3 Adaptable",
+      "level": "A",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page contains instructions",
+      "tools": [
+        "manual review"
+      ],
+      "howToTest": [
+        "Read instructions and labels for references such as 'the round button', 'on the right', 'the red link' or 'when you hear a beep'.",
+        "Confirm each instruction also gives a name, label or text identifier that does not depend on shape, colour, size, position or sound."
+      ],
+      "failsIf": "Instructions rely only on a sensory characteristic to identify content.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/sensory-characteristics",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "1.3.4",
+      "title": "Orientation",
+      "principle": "Perceivable",
+      "guideline": "1.3 Adaptable",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "css-orientation-lock"
+      ],
+      "appliesWhen": "Always (mainly mobile or responsive sites)",
+      "tools": [
+        "device or browser device emulation"
+      ],
+      "howToTest": [
+        "View the page in portrait and landscape.",
+        "Confirm content and functionality are not locked to one orientation, unless a specific orientation is essential."
+      ],
+      "failsIf": "Content is restricted to a single orientation without an essential reason.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/orientation",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "1.3.5",
+      "title": "Identify Input Purpose",
+      "principle": "Perceivable",
+      "guideline": "1.3 Adaptable",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "autocomplete-valid"
+      ],
+      "appliesWhen": "Page has fields collecting the user's own personal information",
+      "tools": [
+        "browser dev tools"
+      ],
+      "howToTest": [
+        "List fields that collect user data (name, email, phone, address, card details, etc.).",
+        "Confirm each has the correct autocomplete token for its purpose.",
+        "Check the autofill behaviour works in the browser."
+      ],
+      "failsIf": "Fields for personal data lack an appropriate autocomplete attribute.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "1.4.1",
+      "title": "Use of Color",
+      "principle": "Perceivable",
+      "guideline": "1.4 Distinguishable",
+      "level": "A",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "link-in-text-block"
+      ],
+      "appliesWhen": "Always",
+      "tools": [
+        "greyscale view or colour-blindness simulator",
+        "Colour Contrast Analyser"
+      ],
+      "howToTest": [
+        "View the page in greyscale and check that no information is lost.",
+        "Check errors, required fields, charts, status indicators and selected states have a cue besides colour.",
+        "Check links inside text are distinguishable by more than colour (for example underline, or 3:1 contrast with surrounding text plus a non-colour cue on hover and focus)."
+      ],
+      "failsIf": "Colour is the only means of conveying information, indicating an action or distinguishing an element.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/use-of-color",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "1.4.2",
+      "title": "Audio Control",
+      "principle": "Perceivable",
+      "guideline": "1.4 Distinguishable",
+      "level": "A",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "no-autoplay-audio"
+      ],
+      "appliesWhen": "Page plays audio automatically",
+      "tools": [
+        "manual review"
+      ],
+      "howToTest": [
+        "Load the page and listen for audio that starts automatically.",
+        "If audio plays for more than 3 seconds, confirm a mechanism exists to pause or stop it, or to control its volume independently of system volume."
+      ],
+      "failsIf": "Audio auto-plays for more than 3 seconds with no way to pause, stop or control volume.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/audio-control",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "1.4.3",
+      "title": "Contrast (Minimum)",
+      "principle": "Perceivable",
+      "guideline": "1.4 Distinguishable",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "color-contrast"
+      ],
+      "appliesWhen": "Always",
+      "tools": [
+        "Colour Contrast Analyser",
+        "Accessibility Insights / axe"
+      ],
+      "howToTest": [
+        "Check body text and images of text meet 4.5:1, and large text (18pt, or 14pt bold) meets 3:1.",
+        "Check text over images, gradients and overlays at the worst-case point.",
+        "Check text in different states (hover, focus, active, visited, selected) and placeholder text.",
+        "Do not rely on automated results alone for text on images or complex backgrounds."
+      ],
+      "failsIf": "Text contrast is below the required ratio.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "1.4.4",
+      "title": "Resize Text",
+      "principle": "Perceivable",
+      "guideline": "1.4 Distinguishable",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "meta-viewport"
+      ],
+      "appliesWhen": "Always",
+      "tools": [
+        "browser zoom"
+      ],
+      "howToTest": [
+        "Zoom the browser (or text-only zoom) to 200%.",
+        "Confirm no content or functionality is lost, truncated or overlapped.",
+        "Check the viewport meta tag does not disable user scaling."
+      ],
+      "failsIf": "Content or functionality is lost at 200% text size.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/resize-text",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "1.4.5",
+      "title": "Images of Text",
+      "principle": "Perceivable",
+      "guideline": "1.4 Distinguishable",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page contains images that include text",
+      "tools": [
+        "browser dev tools"
+      ],
+      "howToTest": [
+        "Identify any text that is rendered as an image.",
+        "Confirm real text is used instead, except for logos or where a specific presentation is essential."
+      ],
+      "failsIf": "Images of text are used where real text could achieve the same presentation.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/images-of-text",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "1.4.10",
+      "title": "Reflow",
+      "principle": "Perceivable",
+      "guideline": "1.4 Distinguishable",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Always",
+      "tools": [
+        "browser zoom or 320px viewport in dev tools"
+      ],
+      "howToTest": [
+        "Set the viewport to 1280 px wide and zoom to 400% (equivalent to 320 CSS px width), or use a 320 px viewport.",
+        "Confirm vertical-scrolling content needs no horizontal scrolling and no content or function is lost.",
+        "Allow exceptions for content requiring two-dimensional layout, such as data tables, maps, diagrams and toolbars."
+      ],
+      "failsIf": "Content requires two-dimensional scrolling or is lost at 320 CSS px width.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reflow",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "1.4.11",
+      "title": "Non-text Contrast",
+      "principle": "Perceivable",
+      "guideline": "1.4 Distinguishable",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page has UI components or meaningful graphics",
+      "tools": [
+        "Colour Contrast Analyser"
+      ],
+      "howToTest": [
+        "Check boundaries and visual states of UI components (inputs, buttons, checkboxes, focus indicators) meet 3:1 against adjacent colours.",
+        "Check icons and graphical objects needed to understand the content (chart segments, status icons) meet 3:1."
+      ],
+      "failsIf": "A UI component or required graphic has less than 3:1 contrast.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "1.4.12",
+      "title": "Text Spacing",
+      "principle": "Perceivable",
+      "guideline": "1.4 Distinguishable",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "avoid-inline-spacing"
+      ],
+      "appliesWhen": "Always",
+      "tools": [
+        "text-spacing bookmarklet or browser extension"
+      ],
+      "howToTest": [
+        "Apply: line height 1.5, paragraph spacing 2x font size, letter spacing 0.12em, word spacing 0.16em.",
+        "Confirm no content or functionality is lost, clipped or overlapped."
+      ],
+      "failsIf": "Content or functionality is lost when text spacing is adjusted.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/text-spacing",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "1.4.13",
+      "title": "Content on Hover or Focus",
+      "principle": "Perceivable",
+      "guideline": "1.4 Distinguishable",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page shows extra content on hover or focus (tooltips, menus, popovers)",
+      "tools": [
+        "keyboard",
+        "mouse"
+      ],
+      "howToTest": [
+        "Trigger the additional content with hover and with keyboard focus.",
+        "Confirm it can be dismissed without moving the pointer or focus (for example Esc).",
+        "Confirm the pointer can move over the additional content without it disappearing.",
+        "Confirm it stays visible until dismissed, the trigger is removed, or the information is no longer valid."
+      ],
+      "failsIf": "Hover or focus content cannot be dismissed, hovered or kept visible.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.1.1",
+      "title": "Keyboard",
+      "principle": "Operable",
+      "guideline": "2.1 Keyboard Accessible",
+      "level": "A",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "scrollable-region-focusable"
+      ],
+      "appliesWhen": "Always",
+      "tools": [
+        "keyboard"
+      ],
+      "howToTest": [
+        "Operate every interactive element using only the keyboard (Tab, Shift+Tab, Enter, Space, arrow keys, Esc).",
+        "Check custom widgets (menus, tabs, dialogs, sliders, carousels) follow expected keyboard patterns.",
+        "Check functions available only on hover, click or drag are also available by keyboard."
+      ],
+      "failsIf": "A function cannot be operated using the keyboard alone.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.1.2",
+      "title": "No Keyboard Trap",
+      "principle": "Operable",
+      "guideline": "2.1 Keyboard Accessible",
+      "level": "A",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Always",
+      "tools": [
+        "keyboard"
+      ],
+      "howToTest": [
+        "Tab into and out of every component, including modals, embedded iframes, media players and plug-ins.",
+        "If focus needs non-standard keys to leave, confirm the user is told how."
+      ],
+      "failsIf": "Keyboard focus enters a component and cannot leave using the keyboard.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.1.4",
+      "title": "Character Key Shortcuts",
+      "principle": "Operable",
+      "guideline": "2.1 Keyboard Accessible",
+      "level": "A",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page has single-character keyboard shortcuts",
+      "tools": [
+        "keyboard"
+      ],
+      "howToTest": [
+        "Check whether any shortcut uses only letters, numbers, punctuation or symbols.",
+        "Confirm it can be turned off, remapped, or is active only when the relevant component has focus."
+      ],
+      "failsIf": "A single-key shortcut is always active with no way to turn off or remap it.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.2.1",
+      "title": "Timing Adjustable",
+      "principle": "Operable",
+      "guideline": "2.2 Enough Time",
+      "level": "A",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "meta-refresh"
+      ],
+      "appliesWhen": "Page has time limits such as session timeouts or auto-refresh",
+      "tools": [
+        "manual review"
+      ],
+      "howToTest": [
+        "Identify time limits (session timeout, timed quiz, auto-refresh, redirects).",
+        "Confirm the user can turn off, adjust (at least 10x) or extend the limit (warning at least 20 seconds before, with a simple action to extend)."
+      ],
+      "failsIf": "A time limit cannot be turned off, adjusted or extended.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.2.2",
+      "title": "Pause, Stop, Hide",
+      "principle": "Operable",
+      "guideline": "2.2 Enough Time",
+      "level": "A",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page has moving, blinking, scrolling or auto-updating content",
+      "tools": [
+        "manual review",
+        "keyboard"
+      ],
+      "howToTest": [
+        "Identify auto-starting motion that lasts more than 5 seconds (carousels, tickers, animations, video backgrounds).",
+        "Confirm a pause, stop or hide control exists and is keyboard accessible.",
+        "For auto-updating content (live feeds), confirm the user can pause, stop, hide or control the frequency."
+      ],
+      "failsIf": "Moving or auto-updating content runs without a mechanism to pause, stop or hide it.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.3.1",
+      "title": "Three Flashes or Below Threshold",
+      "principle": "Operable",
+      "guideline": "2.3 Seizures and Physical Reactions",
+      "level": "A",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page has animation, video or flashing content",
+      "tools": [
+        "flash analysis tool",
+        "manual review"
+      ],
+      "howToTest": [
+        "Identify any content that flashes.",
+        "Confirm nothing flashes more than 3 times in any one second, or the flashes are below the general and red flash thresholds."
+      ],
+      "failsIf": "Content flashes more than three times per second above the thresholds.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.4.1",
+      "title": "Bypass Blocks",
+      "principle": "Operable",
+      "guideline": "2.4 Navigable",
+      "level": "A",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "bypass",
+        "skip-link",
+        "landmark-one-main",
+        "region"
+      ],
+      "appliesWhen": "Page has repeated blocks such as headers and navigation",
+      "tools": [
+        "keyboard",
+        "screen reader"
+      ],
+      "howToTest": [
+        "Press Tab on page load and confirm a skip link appears, becomes visible on focus and works.",
+        "Confirm the skip link moves focus to the main content.",
+        "Alternatively confirm landmarks and headings allow users to bypass repeated blocks."
+      ],
+      "failsIf": "No mechanism exists to skip repeated content, or the mechanism does not work.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.4.2",
+      "title": "Page Titled",
+      "principle": "Operable",
+      "guideline": "2.4 Navigable",
+      "level": "A",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "document-title"
+      ],
+      "appliesWhen": "Always",
+      "tools": [
+        "browser tab",
+        "browser dev tools"
+      ],
+      "howToTest": [
+        "Read the page title and confirm it describes the topic or purpose of the page.",
+        "Confirm titles are unique across pages and update on view changes in single-page apps."
+      ],
+      "failsIf": "Page title is missing, generic or does not describe the page.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/page-titled",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.4.3",
+      "title": "Focus Order",
+      "principle": "Operable",
+      "guideline": "2.4 Navigable",
+      "level": "A",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "tabindex"
+      ],
+      "appliesWhen": "Always",
+      "tools": [
+        "keyboard"
+      ],
+      "howToTest": [
+        "Tab through the page and confirm the focus order is logical and preserves meaning and operability.",
+        "Check where focus moves when opening and closing dialogs, menus and dynamically added content.",
+        "Check positive tabindex values are not creating an illogical order."
+      ],
+      "failsIf": "Focus order is illogical, or focus is lost or sent to the wrong place.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-order",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.4.4",
+      "title": "Link Purpose (In Context)",
+      "principle": "Operable",
+      "guideline": "2.4 Navigable",
+      "level": "A",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "link-name",
+        "identical-links-same-purpose"
+      ],
+      "appliesWhen": "Page has links",
+      "tools": [
+        "screen reader (links list)",
+        "browser dev tools"
+      ],
+      "howToTest": [
+        "Review the links list and each link in context.",
+        "Confirm the link text, together with its context, makes the purpose clear (avoid 'click here' and 'read more' without context).",
+        "Confirm links with the same text go to the same destination."
+      ],
+      "failsIf": "The purpose of a link cannot be determined from its text and context.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.4.5",
+      "title": "Multiple Ways",
+      "principle": "Operable",
+      "guideline": "2.4 Navigable",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Site has more than a few pages (not applicable to steps in a process)",
+      "tools": [
+        "manual review"
+      ],
+      "howToTest": [
+        "Confirm there is more than one way to find a page, such as navigation menu, search, site map, table of contents or links between related pages."
+      ],
+      "failsIf": "Only one way exists to locate pages in the set.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/multiple-ways",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.4.6",
+      "title": "Headings and Labels",
+      "principle": "Operable",
+      "guideline": "2.4 Navigable",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "empty-heading"
+      ],
+      "appliesWhen": "Page has headings or form labels",
+      "tools": [
+        "screen reader (headings list)"
+      ],
+      "howToTest": [
+        "Review the headings list and confirm each heading describes the section content.",
+        "Review labels and confirm they describe the purpose of the control."
+      ],
+      "failsIf": "Headings or labels are vague, misleading or empty.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.4.7",
+      "title": "Focus Visible",
+      "principle": "Operable",
+      "guideline": "2.4 Navigable",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Always",
+      "tools": [
+        "keyboard"
+      ],
+      "howToTest": [
+        "Tab through every focusable element and confirm a visible focus indicator appears.",
+        "Check the indicator in all states and on all backgrounds, including within custom widgets."
+      ],
+      "failsIf": "Keyboard focus is not visible on one or more elements.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-visible",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.4.11",
+      "title": "Focus Not Obscured (Minimum)",
+      "principle": "Operable",
+      "guideline": "2.4 Navigable",
+      "level": "AA",
+      "newIn22": true,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page has sticky headers or footers, cookie banners, chat widgets or other overlays",
+      "tools": [
+        "keyboard",
+        "browser zoom"
+      ],
+      "howToTest": [
+        "Tab through the page with sticky or overlaid elements present, also at 200% and 400% zoom.",
+        "Confirm each focused element is not entirely hidden by author-created content."
+      ],
+      "failsIf": "A focused element is completely hidden behind other author-created content.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.5.1",
+      "title": "Pointer Gestures",
+      "principle": "Operable",
+      "guideline": "2.5 Input Modalities",
+      "level": "A",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page uses multipoint or path-based gestures (pinch, swipe, drawing)",
+      "tools": [
+        "touch device",
+        "manual review"
+      ],
+      "howToTest": [
+        "Identify functions using multipoint gestures (pinch zoom) or path-based gestures (swipe, drag along a path).",
+        "Confirm a single-pointer alternative exists (for example buttons for zoom, previous and next)."
+      ],
+      "failsIf": "A function requires a complex gesture with no single-pointer alternative.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.5.2",
+      "title": "Pointer Cancellation",
+      "principle": "Operable",
+      "guideline": "2.5 Input Modalities",
+      "level": "A",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page has single-pointer actions",
+      "tools": [
+        "mouse",
+        "touch device"
+      ],
+      "howToTest": [
+        "Press down on controls and confirm the action fires on release (up event), not on press.",
+        "If it fires on down event, confirm the action can be aborted, undone, or the down event is essential."
+      ],
+      "failsIf": "An action triggers on the down event with no way to cancel or undo it.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/pointer-cancellation",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.5.3",
+      "title": "Label in Name",
+      "principle": "Operable",
+      "guideline": "2.5 Input Modalities",
+      "level": "A",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "label-content-name-mismatch"
+      ],
+      "appliesWhen": "Page has controls with visible text labels",
+      "tools": [
+        "browser dev tools",
+        "voice control (optional)"
+      ],
+      "howToTest": [
+        "Compare the visible label of each control with its accessible name.",
+        "Confirm the accessible name contains the visible text, ideally at the start.",
+        "Optionally test with voice control by speaking the visible label."
+      ],
+      "failsIf": "The accessible name does not contain the visible label text.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/label-in-name",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.5.4",
+      "title": "Motion Actuation",
+      "principle": "Operable",
+      "guideline": "2.5 Input Modalities",
+      "level": "A",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page has functions triggered by device motion (shake, tilt)",
+      "tools": [
+        "mobile device"
+      ],
+      "howToTest": [
+        "Identify functions triggered by device or user motion.",
+        "Confirm an on-screen control provides the same function and that motion triggering can be disabled."
+      ],
+      "failsIf": "A function can only be triggered by motion.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/motion-actuation",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.5.7",
+      "title": "Dragging Movements",
+      "principle": "Operable",
+      "guideline": "2.5 Input Modalities",
+      "level": "AA",
+      "newIn22": true,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page has drag-and-drop, sliders, sortable lists or draggable maps",
+      "tools": [
+        "mouse",
+        "keyboard",
+        "touch device"
+      ],
+      "howToTest": [
+        "Identify functions that require dragging.",
+        "Confirm a single-pointer alternative exists, such as click or tap to select then click a destination, or buttons to move items."
+      ],
+      "failsIf": "A dragging function has no single-pointer alternative.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "2.5.8",
+      "title": "Target Size (Minimum)",
+      "principle": "Operable",
+      "guideline": "2.5 Input Modalities",
+      "level": "AA",
+      "newIn22": true,
+      "automation": "partial",
+      "axeRules": [
+        "target-size"
+      ],
+      "appliesWhen": "Page has pointer targets",
+      "tools": [
+        "browser dev tools",
+        "Accessibility Insights / axe"
+      ],
+      "howToTest": [
+        "Measure interactive targets and confirm each is at least 24 by 24 CSS px.",
+        "If smaller, confirm spacing leaves a 24 px circle centred on the target that does not overlap another target.",
+        "Apply the exceptions: inline links in text, user-agent default controls, essential presentation, or an equivalent control that meets the size."
+      ],
+      "failsIf": "A target is smaller than 24 by 24 CSS px with insufficient spacing and no exception.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "3.1.1",
+      "title": "Language of Page",
+      "principle": "Understandable",
+      "guideline": "3.1 Readable",
+      "level": "A",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "html-has-lang",
+        "html-lang-valid",
+        "html-xml-lang-mismatch"
+      ],
+      "appliesWhen": "Always",
+      "tools": [
+        "browser dev tools"
+      ],
+      "howToTest": [
+        "Check the html element has a valid lang attribute.",
+        "Confirm it matches the main language of the page content."
+      ],
+      "failsIf": "lang is missing, invalid or does not match the content.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/language-of-page",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "3.1.2",
+      "title": "Language of Parts",
+      "principle": "Understandable",
+      "guideline": "3.1 Readable",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "valid-lang"
+      ],
+      "appliesWhen": "Page has passages in a different language from the page language",
+      "tools": [
+        "browser dev tools",
+        "screen reader"
+      ],
+      "howToTest": [
+        "Identify passages or phrases in another language.",
+        "Confirm they have the correct lang attribute (proper names, technical terms and words in common use are exceptions)."
+      ],
+      "failsIf": "Passages in another language are not marked up.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/language-of-parts",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "3.2.1",
+      "title": "On Focus",
+      "principle": "Understandable",
+      "guideline": "3.2 Predictable",
+      "level": "A",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Always",
+      "tools": [
+        "keyboard"
+      ],
+      "howToTest": [
+        "Tab to each control and confirm that receiving focus does not trigger a change of context (new window, form submission, focus moved)."
+      ],
+      "failsIf": "Focus alone causes an unexpected change of context.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/on-focus",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "3.2.2",
+      "title": "On Input",
+      "principle": "Understandable",
+      "guideline": "3.2 Predictable",
+      "level": "A",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page has form controls",
+      "tools": [
+        "keyboard",
+        "screen reader"
+      ],
+      "howToTest": [
+        "Change the value of selects, radios, checkboxes and inputs.",
+        "Confirm no unexpected change of context occurs (for example auto-submit or navigation), unless the user was told beforehand."
+      ],
+      "failsIf": "Changing a control's value triggers an unexpected change of context.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/on-input",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "3.2.3",
+      "title": "Consistent Navigation",
+      "principle": "Understandable",
+      "guideline": "3.2 Predictable",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Site has repeated navigation across pages",
+      "tools": [
+        "manual review (compare multiple pages)"
+      ],
+      "howToTest": [
+        "Compare navigation menus, search and other repeated mechanisms across several pages.",
+        "Confirm they appear in the same relative order."
+      ],
+      "failsIf": "Repeated navigation changes order between pages without user action.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/consistent-navigation",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "3.2.4",
+      "title": "Consistent Identification",
+      "principle": "Understandable",
+      "guideline": "3.2 Predictable",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Site has components repeated across pages",
+      "tools": [
+        "manual review (compare multiple pages)",
+        "screen reader"
+      ],
+      "howToTest": [
+        "Identify components with the same function across pages (search, print, close, download icons).",
+        "Confirm they are labelled and named consistently, including text alternatives."
+      ],
+      "failsIf": "The same function is identified differently across pages.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/consistent-identification",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "3.2.6",
+      "title": "Consistent Help",
+      "principle": "Understandable",
+      "guideline": "3.2 Predictable",
+      "level": "A",
+      "newIn22": true,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Site provides help options (contact details, chat, FAQ, human contact)",
+      "tools": [
+        "manual review (compare multiple pages)"
+      ],
+      "howToTest": [
+        "Identify help mechanisms such as contact details, human contact option, self-help option or automated contact mechanism.",
+        "Confirm they appear in the same relative location across pages where they are provided."
+      ],
+      "failsIf": "Help is offered on multiple pages but its placement changes.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/consistent-help",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "3.3.1",
+      "title": "Error Identification",
+      "principle": "Understandable",
+      "guideline": "3.3 Input Assistance",
+      "level": "A",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page has forms or input validation",
+      "tools": [
+        "keyboard",
+        "screen reader"
+      ],
+      "howToTest": [
+        "Submit the form empty and with invalid values.",
+        "Confirm the error is identified in text and the field in error is identified.",
+        "Confirm errors are announced by a screen reader and associated with the field (aria-describedby, aria-invalid or an error summary with links)."
+      ],
+      "failsIf": "An error is shown by colour or icon only, or is not announced or associated with the field.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-identification",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "3.3.2",
+      "title": "Labels or Instructions",
+      "principle": "Understandable",
+      "guideline": "3.3 Input Assistance",
+      "level": "A",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "label",
+        "form-field-multiple-labels",
+        "select-name",
+        "aria-input-field-name"
+      ],
+      "appliesWhen": "Page has form controls",
+      "tools": [
+        "screen reader",
+        "browser dev tools"
+      ],
+      "howToTest": [
+        "Confirm every input has a visible label or instruction.",
+        "Confirm required fields and expected formats (dates, passwords) are communicated before input.",
+        "Confirm labels are not placeholder-only."
+      ],
+      "failsIf": "An input lacks a label or necessary instruction.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "3.3.3",
+      "title": "Error Suggestion",
+      "principle": "Understandable",
+      "guideline": "3.3 Input Assistance",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page has forms with validation",
+      "tools": [
+        "keyboard",
+        "screen reader"
+      ],
+      "howToTest": [
+        "Trigger errors with invalid entries.",
+        "Confirm the message suggests how to correct the error when the correction is known and not a security risk."
+      ],
+      "failsIf": "Error messages say something is wrong but give no guidance on how to fix it.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "3.3.4",
+      "title": "Error Prevention (Legal, Financial, Data)",
+      "principle": "Understandable",
+      "guideline": "3.3 Input Assistance",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page has submissions that create legal or financial commitments, or modify or delete user data",
+      "tools": [
+        "keyboard",
+        "manual review"
+      ],
+      "howToTest": [
+        "Walk through the transaction or data change.",
+        "Confirm at least one of: submissions are reversible, input is checked with a chance to correct, or a confirmation step lets the user review and confirm."
+      ],
+      "failsIf": "A legal, financial or data-changing submission cannot be reversed, checked or confirmed.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "3.3.7",
+      "title": "Redundant Entry",
+      "principle": "Understandable",
+      "guideline": "3.3 Input Assistance",
+      "level": "A",
+      "newIn22": true,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page is part of a multi-step process asking for the same information more than once",
+      "tools": [
+        "manual review"
+      ],
+      "howToTest": [
+        "Walk through the multi-step process and note information requested more than once.",
+        "Confirm it is auto-populated or available for selection, except where re-entry is essential (for example confirming a new password) or for security."
+      ],
+      "failsIf": "Users must re-enter information they already provided in the same process.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "3.3.8",
+      "title": "Accessible Authentication (Minimum)",
+      "principle": "Understandable",
+      "guideline": "3.3 Input Assistance",
+      "level": "AA",
+      "newIn22": true,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Site has login or authentication steps",
+      "tools": [
+        "keyboard",
+        "password manager"
+      ],
+      "howToTest": [
+        "Walk through the login flow and identify any cognitive function test (remembering, transcribing, solving puzzles).",
+        "Confirm an alternative exists, such as email link, passkey or a method that does not rely on cognitive tests.",
+        "Confirm password managers and paste work in login fields and fields use appropriate autocomplete.",
+        "Allowed exceptions: object recognition and recognising personal content the user provided."
+      ],
+      "failsIf": "Authentication requires a cognitive function test with no alternative or assistance.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "4.1.2",
+      "title": "Name, Role, Value",
+      "principle": "Robust",
+      "guideline": "4.1 Compatible",
+      "level": "A",
+      "newIn22": false,
+      "automation": "partial",
+      "axeRules": [
+        "aria-allowed-attr",
+        "aria-allowed-role",
+        "aria-command-name",
+        "aria-hidden-body",
+        "aria-hidden-focus",
+        "aria-input-field-name",
+        "aria-meter-name",
+        "aria-progressbar-name",
+        "aria-required-attr",
+        "aria-roles",
+        "aria-toggle-field-name",
+        "aria-tooltip-name",
+        "aria-valid-attr",
+        "aria-valid-attr-value",
+        "button-name",
+        "frame-title",
+        "input-button-name",
+        "link-name",
+        "nested-interactive",
+        "select-name"
+      ],
+      "appliesWhen": "Page has UI components, especially custom widgets",
+      "tools": [
+        "screen reader",
+        "browser accessibility tree",
+        "Accessibility Insights / axe"
+      ],
+      "howToTest": [
+        "Inspect each custom control in the accessibility tree for name, role, state and value.",
+        "Change the state (expand, select, check, toggle) and confirm state changes are updated programmatically (aria-expanded, aria-checked, aria-selected).",
+        "Confirm with a screen reader that each control is announced correctly.",
+        "Confirm iframes have titles."
+      ],
+      "failsIf": "A component has no accessible name, an incorrect role, or state that is not exposed or updated.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    },
+    {
+      "id": "4.1.3",
+      "title": "Status Messages",
+      "principle": "Robust",
+      "guideline": "4.1 Compatible",
+      "level": "AA",
+      "newIn22": false,
+      "automation": "none",
+      "axeRules": [],
+      "appliesWhen": "Page shows status messages (success, errors, search results count, progress, cart updates)",
+      "tools": [
+        "screen reader",
+        "browser dev tools"
+      ],
+      "howToTest": [
+        "Trigger actions that show status messages without moving focus.",
+        "Confirm the message is exposed through role=status, role=alert, aria-live or equivalent and is announced by a screen reader.",
+        "Confirm the live region exists in the DOM before the message is injected."
+      ],
+      "failsIf": "A status message appears visually but is not announced by assistive technology.",
+      "understandingUrl": "https://www.w3.org/WAI/WCAG22/Understanding/status-messages",
+      "result": "untested",
+      "notes": "",
+      "evidence": []
+    }
+  ]
+}

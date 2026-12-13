@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "templates": [
+    {
+      "id": "client1",
+      "name": "Client 1 (course bug format)",
+      "layout": "Issue Summary || {{summary}}\n\n**Steps to Reproduce:**\n\n**Course Title:** {{courseTitle}}\n**Course ID:** {{courseId}}\n\n{{steps}}\n\n**Actual Result:**\n{{actual}}\n\n**Expected Result:**\n{{expected}}\n\n**URL:** {{url}}\n\n**Username:** {{username}}\n**Password:** {{password}}\n\n**Prerequisites:** {{prerequisites}}\n\n**User Impact:**\n{{userImpact}}\n\n**Example:** {{example}}\n\n**Rationale:**\n{{rationale}}\n\n**Recommendation:**\n{{recommendation}}\n\n**WCAG 2.2 Success Criterion:** {{sc}}\n**WCAG 2.2 Conformance Level:** {{level}}\n**Tested On (Operating Systems used for Testing):**\n{{testedOn}}\n\n**Assistive Technology:**\n{{assistiveTechnology}}\n**Original Bug:** {{originalBug}}",
+      "fields": [
+        { "key": "summary", "label": "Issue Summary", "type": "ai", "single": true, "hint": "One-line defect title. Start with the component or page area, then the problem. Under 120 characters." },
+        { "key": "courseTitle", "label": "Course Title", "type": "context" },
+        { "key": "courseId", "label": "Course ID", "type": "context" },
+        { "key": "steps", "label": "Steps to Reproduce", "type": "ai", "list": "numbered", "rows": 5, "hint": "Numbered reproduction steps starting from opening the page, including how to reach the element with the keyboard or screen reader when relevant. Do not include the course title or course ID." },
+        { "key": "actual", "label": "Actual Result", "type": "ai", "hint": "What happens now, from the point of view of a user of the assistive technology." },
+        { "key": "expected", "label": "Expected Result", "type": "ai", "hint": "What should happen so the page meets the success criterion." },
+        { "key": "url", "label": "URL", "type": "auto" },
+        { "key": "username", "label": "Username", "type": "context", "sensitive": true },
+        { "key": "password", "label": "Password", "type": "context", "sensitive": true },
+        { "key": "prerequisites", "label": "Prerequisites", "type": "context", "default": "Turn on screen reader." },
+        { "key": "userImpact", "label": "User Impact", "type": "ai", "hint": "Who is affected and how, for example screen reader users cannot perceive or operate something." },
+        { "key": "example", "label": "Example", "type": "auto" },
+        { "key": "rationale", "label": "Rationale", "type": "ai", "hint": "Why this fails the WCAG 2.2 success criterion, naming the criterion number and title." },
+        { "key": "recommendation", "label": "Recommendation", "type": "ai", "hint": "A specific, actionable fix. Include a short code example only if it helps." },
+        { "key": "sc", "label": "WCAG 2.2 Success Criterion", "type": "auto" },
+        { "key": "level", "label": "WCAG 2.2 Conformance Level", "type": "auto" },
+        { "key": "testedOn", "label": "Tested On (operating system and browser)", "type": "context", "default": "__env__", "multiline": true, "rows": 3 },
+        { "key": "assistiveTechnology", "label": "Assistive Technology", "type": "context", "multiline": true, "rows": 3 },
+        { "key": "originalBug", "label": "Original Bug", "type": "manual", "single": true }
+      ]
+    },
+    {
+      "id": "client2",
+      "name": "Client 2 (acceptance criteria format)",
+      "layout": "Summary: {{summary}}\n\nDescription:\n{{description}}\n\nIssue Type: {{issueType}}\n\nNavigation Steps:\n{{navigationSteps}}\n\nSteps to Reproduce:\n{{stepsToReproduce}}\n\nObserve:\n{{observe}}\n\nAcceptance Criteria:\n{{acceptanceCriteria}}\n\nCurrent Issue:\n{{currentIssue}}\n\nExpected Behavior:\n{{expectedBehavior}}\n\nRationale:\n{{rationale}}\n\nSolution:\n{{solution}}",
+      "fields": [
+        { "key": "summary", "label": "Summary", "type": "ai", "single": true, "hint": "One-line defect title. Start with the component or page area, then the problem. Under 120 characters." },
+        { "key": "description", "label": "Description", "type": "ai", "hint": "A short paragraph describing the issue and where it occurs." },
+        { "key": "issueType", "label": "Issue Type", "type": "manual", "single": true, "default": "Bug" },
+        { "key": "navigationSteps", "label": "Navigation Steps", "type": "ai", "list": "numbered", "rows": 4, "hint": "Numbered steps to reach the page or component under test." },
+        { "key": "stepsToReproduce", "label": "Steps to Reproduce", "type": "ai", "list": "numbered", "rows": 5, "hint": "Numbered steps to reproduce the problem using the assistive technology provided." },
+        { "key": "observe", "label": "Observe", "type": "ai", "hint": "What the tester observes after following the steps." },
+        { "key": "acceptanceCriteria", "label": "Acceptance Criteria", "type": "ai", "list": "bullets", "rows": 4, "hint": "Testable conditions that must be true for the fix to be accepted." },
+        { "key": "currentIssue", "label": "Current Issue", "type": "ai", "hint": "The current behavior that is the problem." },
+        { "key": "expectedBehavior", "label": "Expected Behavior", "type": "ai", "hint": "The behavior that meets the success criterion." },
+        { "key": "rationale", "label": "Rationale", "type": "ai", "hint": "Why this fails the WCAG 2.2 success criterion, naming the criterion number and title." },
+        { "key": "solution", "label": "Solution", "type": "ai", "hint": "A specific, actionable fix. Include a short code example only if it helps." },
+        { "key": "testedOn", "label": "Tested On (operating system and browser)", "type": "context", "default": "__env__", "multiline": true, "rows": 3 },
+        { "key": "assistiveTechnology", "label": "Assistive Technology", "type": "context", "multiline": true, "rows": 3 },
+        { "key": "prerequisites", "label": "Prerequisites", "type": "context", "default": "Turn on screen reader." }
+      ]
+    },
+    {
+      "id": "custom",
+      "name": "Custom (choose your own fields)",
+      "custom": true,
+      "defaultFields": ["summary", "steps", "actual", "expected", "url", "userImpact", "rationale", "recommendation", "sc", "level", "testedOn", "assistiveTechnology"],
+      "fields": []
+    }
+  ]
+}

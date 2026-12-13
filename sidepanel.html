@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A11y SMART for Web</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>A11y SMART for Web</h1>
+    <p class="muted">WCAG 2.2 AA evaluation</p>
+    <p class="page-info"><span class="muted">Testing:</span> <span id="page-title">No page</span><br>
+      <span id="page-url" class="url muted"></span></p>
+    <div class="field">
+      <label for="site-name">Site or project name</label>
+      <input id="site-name" type="text" autocomplete="off">
+    </div>
+  </header>
+
+  <div class="tablist" role="tablist" aria-label="Sections">
+    <button type="button" role="tab" id="tab-scan" aria-controls="panel-scan" aria-selected="true">Scan</button>
+    <button type="button" role="tab" id="tab-inspect" aria-controls="panel-inspect" aria-selected="false" tabindex="-1">Inspect</button>
+    <button type="button" role="tab" id="tab-guided" aria-controls="panel-guided" aria-selected="false" tabindex="-1">Guided</button>
+    <button type="button" role="tab" id="tab-checklist" aria-controls="panel-checklist" aria-selected="false" tabindex="-1">Checklist</button>
+    <button type="button" role="tab" id="tab-issues" aria-controls="panel-issues" aria-selected="false" tabindex="-1">Issues</button>
+    <button type="button" role="tab" id="tab-report" aria-controls="panel-report" aria-selected="false" tabindex="-1">Report</button>
+    <button type="button" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1">Settings</button>
+  </div>
+
+  <main>
+    <section id="panel-scan" role="tabpanel" aria-labelledby="tab-scan" tabindex="0">
+      <h2>Automated scan</h2>
+      <p>Runs axe-core on the page open in the active tab. Automated checks find only part of the issues, so complete the manual checklist as well.</p>
+      <div class="field check">
+        <input id="opt-best" type="checkbox">
+        <label for="opt-best">Include best-practice rules</label>
+      </div>
+      <div class="field check">
+        <input id="opt-custom-rules" type="checkbox" checked>
+        <label for="opt-custom-rules">Include A11y SMART custom checks</label>
+      </div>
+      <div class="field check">
+        <input id="opt-shot" type="checkbox" checked>
+        <label for="opt-shot">Capture a page screenshot with the scan</label>
+      </div>
+      <div class="field check">
+        <input id="opt-hide-fp" type="checkbox">
+        <label for="opt-hide-fp">Hide elements marked as false positive</label>
+      </div>
+      <div class="actions">
+        <button type="button" id="btn-scan" class="primary">Scan this page</button>
+        <button type="button" id="btn-clear-hl">Clear highlight</button>
+      </div>
+      <div id="scan-results"></div>
+    </section>
+
+    <section id="panel-inspect" role="tabpanel" aria-labelledby="tab-inspect" tabindex="0" hidden>
+      <h2>Visual inspection</h2>
+      <p>Toggle bookmarklet-style overlays and simulations on the active page to inspect structure, semantics, and WCAG 2.2 checks.</p>
+      <div class="actions">
+        <button type="button" id="btn-inspect-refresh" class="primary">Refresh checks</button>
+        <button type="button" id="btn-inspect-freeze" aria-pressed="false">Freeze menus &amp; hover</button>
+        <button type="button" id="btn-inspect-clear">Clear all</button>
+      </div>
+      <p id="inspect-freeze-note" class="muted" hidden>Frozen: open a menu by clicking or hovering, then move freely to CCA or DevTools without it closing. Click <strong>Unfreeze</strong> when done.</p>
+      <div class="field check">
+        <input id="opt-inspect-flagged" type="checkbox">
+        <label for="opt-inspect-flagged">Show flagged items only</label>
+      </div>
+      <div class="field check">
+        <input id="opt-inspect-watch" type="checkbox">
+        <label for="opt-inspect-watch">Auto-refresh overlays when page changes (modals &amp; menus)</label>
+      </div>
+      <div class="field check">
+        <input id="opt-inspect-hidden" type="checkbox">
+        <label for="opt-inspect-hidden">Include hidden / collapsed elements</label>
+      </div>
+      <div id="inspect-toggles"></div>
+      <h3>Inspection details</h3>
+      <div id="inspect-results"></div>
+    </section>
+
+    <section id="panel-guided" role="tabpanel" aria-labelledby="tab-guided" tabindex="0" hidden>
+      <h2>Guided tests</h2>
+      <div id="guided-host"></div>
+    </section>
+
+    <section id="panel-checklist" role="tabpanel" aria-labelledby="tab-checklist" tabindex="0" hidden>
+      <h2>Manual checklist</h2>
+      <p id="progress" class="progress"></p>
+      <div class="filters">
+        <div class="field">
+          <label for="f-level">Level</label>
+          <select id="f-level">
+            <option value="all">All</option>
+            <option value="A">A</option>
+            <option value="AA">AA</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-status">Result</label>
+          <select id="f-status">
+            <option value="all">All</option>
+            <option value="untested">Untested</option>
+            <option value="pass">Pass</option>
+            <option value="fail">Fail</option>
+            <option value="na">Not applicable</option>
+            <option value="cantTell">Can't tell</option>
+          </select>
+        </div>
+        <div class="field grow">
+          <label for="f-search">Search</label>
+          <input id="f-search" type="search" autocomplete="off">
+        </div>
+      </div>
+      <div id="checklist-list"></div>
+    </section>
+
+    <section id="panel-issues" role="tabpanel" aria-labelledby="tab-issues" tabindex="0" hidden>
+      <h2>Issues</h2>
+      <p>Turn confirmed problems into client-ready bug reports. Mark scan results as valid or false positive on the Scan tab, then create an issue from the valid ones, or add one yourself.</p>
+      <details id="context-box">
+        <summary>Test context (used in every issue)</summary>
+        <div id="context-fields" class="detail-body"></div>
+      </details>
+      <div class="actions">
+        <button type="button" id="btn-new-issue" class="primary">New issue</button>
+      </div>
+      <div id="issues-list"></div>
+    </section>
+
+    <section id="panel-report" role="tabpanel" aria-labelledby="tab-report" tabindex="0" hidden>
+      <h2>Report</h2>
+      <div id="report-summary"></div>
+      <div class="field check">
+        <input id="opt-include-open" type="checkbox" checked>
+        <label for="opt-include-open">Include scan results I have not reviewed (false positives are always left out)</label>
+      </div>
+      <div class="actions">
+        <button type="button" id="btn-export-html" class="primary">Export HTML report</button>
+        <button type="button" id="btn-export-json">Export JSON</button>
+      </div>
+      <h3>Export as CSV</h3>
+      <p>For spreadsheets and bug-tracker imports. Screenshots are not included in CSV files. Usernames and passwords are never exported.</p>
+      <div class="filters">
+        <div class="field">
+          <label for="csv-kind">CSV contents</label>
+          <select id="csv-kind">
+            <option value="issues">Issues (one row per issue)</option>
+            <option value="checklist">Checklist results (one row per criterion)</option>
+            <option value="scan">Automated scan findings (one row per element)</option>
+          </select>
+        </div>
+        <div class="actions">
+          <button type="button" id="btn-export-csv">Export CSV</button>
+        </div>
+      </div>
+      <h3>Start over</h3>
+      <p>Clears all results, notes, screenshots and scans for this session. Export first if you need a copy.</p>
+      <button type="button" id="btn-reset">Start a new session</button>
+    </section>
+
+    <section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" tabindex="0" hidden>
+      <h2>Settings</h2>
+      <h3>AI provider</h3>
+      <p>Used to draft bug reports. Your key stays in this browser and requests go directly to the provider.</p>
+      <div id="ai-settings"></div>
+      <h3>Writing style examples</h3>
+      <div id="style-settings"></div>
+      <h3 id="custom-fields-heading" tabindex="-1">Custom report fields</h3>
+      <p>Choose which fields appear when an issue uses the Custom report format, and the order they appear in. The Client formats keep their fixed layouts.</p>
+      <div id="custom-fields-settings"></div>
+      <h3 id="custom-rules-heading" tabindex="-1">Custom automated scan rules</h3>
+      <p>Add project-specific CSS selector rules to run alongside axe-core when A11y SMART custom checks are enabled.</p>
+      <div id="custom-rules-settings"></div>
+    </section>
+  </main>
+
+  <dialog id="annot-dialog" aria-labelledby="annot-title">
+    <h2 id="annot-title">Annotate screenshot</h2>
+    <p class="muted">Drag on the image to draw. Numbered boxes count up automatically; boxes without a number do not. Drawing needs a mouse or touch, but text can also be added with a button. Screenshots taken from scan results are marked automatically.</p>
+    <fieldset>
+      <legend>Tool</legend>
+      <div class="radios">
+        <label><input type="radio" name="annot-tool" value="box" checked> Numbered box</label>
+        <label><input type="radio" name="annot-tool" value="plainbox"> Box without number</label>
+        <label><input type="radio" name="annot-tool" value="arrow"> Arrow</label>
+        <label><input type="radio" name="annot-tool" value="text"> Text</label>
+        <label><input type="radio" name="annot-tool" value="redact"> Hide area</label>
+      </div>
+    </fieldset>
+    <fieldset id="annot-text-opts" hidden>
+      <legend>Text options</legend>
+      <p class="muted">Click the image to place text. Click existing text to select it, drag it to move it, and use these controls to change it.</p>
+      <div class="field">
+        <label for="annot-text">Text</label>
+        <textarea id="annot-text" rows="2"></textarea>
+      </div>
+      <div class="field">
+        <label for="annot-size">Text size: <output id="annot-size-out" for="annot-size">100%</output></label>
+        <input id="annot-size" type="range" min="50" max="300" step="10" value="100">
+      </div>
+      <div class="actions">
+        <button type="button" id="annot-add-text">Add text in the middle of the image</button>
+        <button type="button" id="annot-del-text" aria-disabled="true">Remove selected text</button>
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button type="button" id="annot-undo">Undo last mark</button>
+      <button type="button" id="annot-clear">Clear all marks</button>
+    </div>
+    <div class="canvas-wrap"><canvas id="annot-canvas" width="10" height="10"></canvas></div>
+    <div class="actions">
+      <button type="button" id="annot-save" class="primary">Save annotations</button>
+      <button type="button" id="annot-cancel">Cancel</button>
+    </div>
+  </dialog>
+
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <script src="ai.js"></script>
+  <script src="issues.js"></script>
+  <script src="inspect.js"></script>
+  <script src="guided.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

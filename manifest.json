@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "A11y SMART for Web",
+  "version": "0.4.0",
+  "description": "Guided WCAG 2.2 AA evaluation with triage, annotated screenshots and AI-drafted bug reports for client templates. Works in a side panel or DevTools.",
+  "minimum_chrome_version": "114",
+  "permissions": [
+    "sidePanel",
+    "scripting",
+    "storage",
+    "unlimitedStorage",
+    "clipboardWrite",
+    "downloads"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Open A11y SMART"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "devtools_page": "devtools.html"
+}
