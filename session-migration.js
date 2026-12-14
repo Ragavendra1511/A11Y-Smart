@@ -242,6 +242,7 @@
     const ruleId = text(rule && rule.id);
     const moduleName = rule && rule.source === "custom" ? "custom-rule" : "axe";
     const selector = selectorText(node && node.target);
+    const legacySelector = Array.isArray(node && node.target) ? node.target.join(" ") : selector;
     const hasFrameId = Number.isInteger(node && node.frameId);
     const frameUrl = text(node && node.frameUrl);
     let updated = 0;
@@ -249,7 +250,7 @@
     session.findings.forEach((finding) => {
       if (!finding || !finding.source || finding.source.module !== moduleName || finding.source.ruleId !== ruleId) return;
       if (!finding.page || finding.page.url !== pageUrl) return;
-      if (!finding.target || finding.target.selector !== selector) return;
+      if (!finding.target || (finding.target.selector !== selector && finding.target.selector !== legacySelector)) return;
       if (hasFrameId && finding.target.frameId !== node.frameId) return;
       if (frameUrl && text(finding.target.frameUrl) !== frameUrl) return;
 
