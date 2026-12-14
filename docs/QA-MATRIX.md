@@ -64,6 +64,8 @@ Test at minimum in supported Chrome and Edge versions. Record exact versions.
 | SCN-010 | Capture screenshot evidence | Evidence is associated with the intended finding. | Medium | Not Run |
 | SCN-011 | Modify page and re-scan | Results refresh; stale findings/highlights are not retained incorrectly. | High | Not Run |
 | SCN-012 | Scan large DOM | Completes or gives useful failure message; UI remains responsive. | Medium | Not Run |
+| SCN-013 | Clear highlights from an individual scan result | The Clear highlights action beside a finding removes A11Y SMART page highlights without refreshing the webpage. | High | Not Run |
+| SCN-014 | Clear highlights across frames | Clear all highlights removes marks from the top document and accessible frames. | High | Not Run |
 
 ### C. Custom rules
 

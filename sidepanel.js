@@ -1042,6 +1042,7 @@ function ruleItem(v, scan, kind) {
       contrastBox,
       el("div", { class: "actions" },
         el("button", { type: "button", text: "Highlight on page", "aria-label": `Highlight ${label}`, onclick: () => highlight(n) }),
+        el("button", { type: "button", text: "Clear highlights", "aria-label": `Clear page highlights after reviewing ${label}`, onclick: clearHighlight }),
         isContrastReview && Array.isArray(n.target) && n.target.length === 1 ? el("button", {
           type: "button",
           text: "Check pixel contrast",
