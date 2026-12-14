@@ -1429,7 +1429,12 @@ function nameInspectorBridge(action) {
       if (name) nameSource = "Input value";
     }
 
-    if (!name && ["button", "a", "summary", "label"].includes(tag)) {
+    const nameFromContentRoles = new Set([
+      "button", "link", "checkbox", "radio", "switch", "tab", "menuitem",
+      "menuitemcheckbox", "menuitemradio", "option", "treeitem", "heading",
+      "rowheader", "columnheader", "cell", "term", "listitem"
+    ]);
+    if (!name && (["button", "a", "summary", "label", "h1", "h2", "h3", "h4", "h5", "h6"].includes(tag) || nameFromContentRoles.has(role))) {
       name = textOf(el);
       if (name) nameSource = "Element text content (estimate)";
     }
