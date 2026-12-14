@@ -181,6 +181,11 @@ Use synthetic test data and test API keys only.
 | REP-007 | Export with no findings/issues | Empty report is handled cleanly. | Low | Not Run |
 | REP-008 | Review all exported files for sensitive data | No API keys or intentionally masked content is exposed. | Critical | Not Run |
 | REP-009 | Export screenshots with evidence descriptions | Descriptions appear as escaped figure captions and meaningful image alternative text; screenshots without descriptions retain a safe fallback. | Medium | Not Run |
+| REP-010 | Export consolidated project HTML with multiple registered pages | Report includes project metadata, page inventory, each page scans, page-scoped checklist results, canonical findings, issue drafts and screenshot evidence. | Critical | Not Run |
+| REP-011 | Export consolidated project JSON | JSON includes registered pages and their page-scoped checklist results, scans, findings, issues and export timestamp. | High | Not Run |
+| REP-012 | Export a project with legacy session-level checklist results | Legacy results remain separately labelled and are not assigned to registered pages. | Critical | Not Run |
+| REP-013 | Export a project containing unassigned findings, issues or scans | Unassigned records remain visible in a dedicated section and are not silently attributed to a page. | High | Not Run |
+| REP-014 | Review consolidated project report for conformance claims and accessibility | Report does not calculate a global WCAG compliance percentage; headings, tables, image alternatives and print layout are usable. | High | Not Run |
 
 ## 4. Iframe and Shadow DOM compatibility
 
@@ -259,7 +264,7 @@ Document the expected outcome for each fixture independently. Do not use the ext
 3. Custom Inspect and highlight paths may not comprehensively traverse Shadow DOM.
 4. Custom accessible-name logic is heuristic and is not a standards-complete accessible-name computation.
 5. Legacy checklist results created before page-scoped storage remain session-level because their original page attribution is unknown; new checklist results are stored per registered page.
-6. Full multi-page audit projects, consolidated PDF reporting and regression comparison are future capabilities.
+6. Consolidated project reporting is available in HTML and JSON. PDF reporting and regression comparison remain future capabilities.
 
 ## 9. Audit project and page registry (Phase 4.1)
 
@@ -291,7 +296,7 @@ Document the expected outcome for each fixture independently. Do not use the ext
 | PRJ-024 | Dashboard refresh after updates | Add/scan pages, update checklist results and create/edit issues; dashboard values refresh without requiring a new session. | High | Not Run |
 | PRJ-025 | Dashboard rendering regression | Open the project page registry and verify the dashboard renders once without recursion or a stack overflow; verify it refreshes after page changes. | Critical | Not Run |
 
-**Scope note:** This increment adds a project-level page registry only. Checklist outcomes, guided progress, issue ownership and reporting are still session-wide and are not yet page-scoped. Do not interpret the page registry as a complete multi-page audit workflow until later Phase 4 increments are implemented.
+**Scope note:** Project pages, page-specific checklist outcomes, page-level finding and issue associations, progress dashboard, and consolidated project HTML/JSON exports are implemented. Guided progress remains session-wide and is not included as page-attributed data in the consolidated report.
 
 ## 10. Execution log
 
