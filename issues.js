@@ -315,6 +315,7 @@ function syncManualIssueFinding(issue) {
   if (!issue || !String(issue.oneLiner || "").trim() || !window.A11ySmartSessionMigration) return;
   const findings = window.A11ySmartSessionMigration.addManualIssueFindings(issue);
   window.A11ySmartSessionMigration.linkIssueToFindings(issue, findings);
+  if (typeof renderProjectPages === "function") renderProjectPages();
   queueSave();
 }
 
