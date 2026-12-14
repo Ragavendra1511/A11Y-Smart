@@ -254,6 +254,7 @@ function newIssue(opts) {
   }, opts || {});
   issue.pageId = projectPageIdForUrl(issue.url);
   session.issues.push(issue);
+  if (typeof renderProjectPages === "function") renderProjectPages();
   queueSave();
   return issue;
 }
@@ -948,6 +949,7 @@ function buildIssueBody(issue) {
     if (issue.findingSource === "manual") syncManualIssueFinding(issue);
     queueSave();
     renderIssuesPageFilter();
+    if (typeof renderProjectPages === "function") renderProjectPages();
     refreshPreviews();
   });
   const one = el("textarea", { id: `one-${id}`, rows: "2" });
@@ -1085,6 +1087,7 @@ function buildIssueBody(issue) {
   delBtn.addEventListener("click", () => {
     if (!armed) { armed = true; delBtn.textContent = "Select again to confirm"; announce("Select the button again to delete this issue."); setTimeout(() => { armed = false; delBtn.textContent = "Delete issue"; }, 6000); return; }
     session.issues = session.issues.filter((x) => x.id !== issue.id);
+    if (typeof renderProjectPages === "function") renderProjectPages();
     queueSave(); renderIssues(); announce("Issue deleted.");
   });
   out.push(el("div", { class: "actions" },
