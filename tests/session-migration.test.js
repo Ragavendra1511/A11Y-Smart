@@ -84,7 +84,7 @@ test("keeps finding IDs stable and does not duplicate findings across repeated n
 test("preserves finding assessment and evidence while refreshing scan-derived records", () => {
   const { api } = loadMigration();
   const session = api.normalizeSession(legacySession());
-  const finding = session.findings.find((f) => f.target.selector === "#save");
+  const finding = session.findings.find((f) => f.target.selector === "#cancel");
   finding.assessment.status = "resolved";
   finding.assessment.rationale = "Fixed in current release";
   finding.evidence.notes.push("Retest screenshot attached");
