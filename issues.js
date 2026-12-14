@@ -119,9 +119,22 @@ function patchProvider(id, patch) {
 /* ---------- triage ---------- */
 
 function pageKey(url) { return String(url || "").split("#")[0]; }
-function fpKey(scan, v, n) { return `${pageKey(scan.url)}||${v.id}||${selectorText(n.target)}`; }
-function nodeStatus(scan, v, n) { const t = session.triage[fpKey(scan, v, n)]; return t ? t.status : "open"; }
-function nodeReason(scan, v, n) { const t = session.triage[fpKey(scan, v, n)]; return t ? t.reason || "" : ""; }
+function legacyFpKey(scan, v, n) { return `${pageKey(scan.url)}||${v.id}||${selectorText(n.target)}`; }
+function fpKey(scan, v, n) {
+  const frameId = Number.isInteger(n && n.frameId) ? String(n.frameId) : "";
+  const frameUrl = encodeURIComponent(String(n && n.frameUrl || ""));
+  return `${legacyFpKey(scan, v, n)}||frame:${frameId}||${frameUrl}`;
+}
+function nodeTriage(scan, v, n) {
+  const framed = session.triage[fpKey(scan, v, n)];
+  if (framed) return framed;
+  const selector = selectorText(n && n.target);
+  const matchingNodes = (Array.isArray(v && v.nodes) ? v.nodes : [])
+    .filter((candidate) => selectorText(candidate && candidate.target) === selector);
+  return matchingNodes.length === 1 ? session.triage[legacyFpKey(scan, v, n)] || null : null;
+}
+function nodeStatus(scan, v, n) { const t = nodeTriage(scan, v, n); return t ? t.status : "open"; }
+function nodeReason(scan, v, n) { const t = nodeTriage(scan, v, n); return t ? t.reason || "" : ""; }
 
 function setNodeStatus(scan, v, n, status, reason) {
   const key = fpKey(scan, v, n);
