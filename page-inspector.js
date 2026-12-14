@@ -2199,7 +2199,7 @@
       if (!target || target.nodeType !== 1 || isOurNode(target)) return;
       const tag = target.tagName.toLowerCase();
       const role = target.getAttribute("role") || "";
-      const name = getAccName(target) || (target.textContent || "").replace(/\\s+/g, " ").trim().slice(0, 100) || "(no accessible name)";
+      const name = getAccName(target) || (target.textContent || "").replace(/\s+/g, " ").trim().slice(0, 100) || "(no accessible name)";
       records.push({
         step: ++sequenceNumber,
         timestamp: Date.now(),
