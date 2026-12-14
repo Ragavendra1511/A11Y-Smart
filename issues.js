@@ -224,7 +224,7 @@ function refreshPreviews() {
 function newIssue(opts) {
   const issue = Object.assign({
     id: newId(), createdAt: new Date().toISOString(), templateId: settings.lastTemplate,
-    oneLiner: "", sc: "", url: "", pageTitle: "", source: null, nodes: [], shots: [], fields: {}, prevFields: null
+    oneLiner: "", sc: "", url: "", pageTitle: "", source: null, nodes: [], findingIds: [], shots: [], fields: {}, prevFields: null
   }, opts || {});
   session.issues.push(issue);
   queueSave();
@@ -1045,17 +1045,12 @@ function buildIssueBody(issue) {
 }
 
 function linkedFindingSummary(issue) {
-  const ids = new Set(Array.isArray(issue.findingIds) ? issue.findingIds : []);
-  if (!ids.size) return "";
-  const linked = (session.findings || []).filter((finding) => finding && ids.has(finding.id));
-  if (!linked.length) return `Linked findings: ${ids.size} (details unavailable in this session).`;
-  const byStatus = Object.create(null);
-  linked.forEach((finding) => {
-    const status = finding.assessment && finding.assessment.status || "unknown";
-    byStatus[status] = (byStatus[status] || 0) + 1;
-  });
-  const statuses = Object.entries(byStatus).map(([status, count]) => `${status}: ${count}`).join(", ");
-  return `Linked canonical findings: ${linked.length}. ${statuses}.`;
+  const ids = Array.isArray(issue.findingIds) ? issue.findingIds : [];
+  if (!ids.length) return "";
+  const linkedCount = (session.findings || []).filter((finding) => finding && ids.includes(finding.id)).length;
+  return linkedCount
+    ? `Linked canonical findings: ${linkedCount}.`
+    : `Linked canonical findings: ${ids.length} (details unavailable in this session).`;
 }
 
 function issueEl(issue) {
