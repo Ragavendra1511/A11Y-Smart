@@ -193,6 +193,41 @@
     return session;
   }
 
+  function findScanFindingIds(scan, rule, nodes) {
+    const session = window.__A11Y_SMART_ACTIVE_SESSION__;
+    if (!session || !Array.isArray(session.findings)) return [];
+    const pageUrl = text(scan && scan.url);
+    const ruleId = text(rule && rule.id);
+    const moduleName = rule && rule.source === "custom" ? "custom-rule" : "axe";
+    const used = new Set();
+    const output = [];
+    (Array.isArray(nodes) ? nodes : []).forEach((node) => {
+      const target = Array.isArray(node && node.target) ? node.target : [];
+      const selector = selectorText(target);
+      const legacySelector = target.join(" ");
+      const match = session.findings.find((finding) => {
+        if (!finding || used.has(finding.id)) return false;
+        if (!finding.source || finding.source.module !== moduleName || finding.source.ruleId !== ruleId) return false;
+        if (!finding.page || finding.page.url !== pageUrl) return false;
+        if (!finding.target || (finding.target.selector !== selector && finding.target.selector !== legacySelector)) return false;
+        if (Number.isInteger(node && node.frameId) && finding.target.frameId !== node.frameId) return false;
+        if (node && node.frameUrl && finding.target.frameUrl !== node.frameUrl) return false;
+        return true;
+      });
+      if (match) { used.add(match.id); output.push(match.id); }
+    });
+    return output;
+  }
+
+  function linkIssueToFindings(issue, findings) {
+    if (!issue) return [];
+    const ids = (Array.isArray(findings) ? findings : [])
+      .map((item) => typeof item === "string" ? item : item && item.id)
+      .filter((id) => typeof id === "string" && id);
+    issue.findingIds = Array.from(new Set([...(Array.isArray(issue.findingIds) ? issue.findingIds : []), ...ids]));
+    return issue.findingIds;
+  }
+
   function getFindingSummary(input) {
     const findings = input && Array.isArray(input.findings) ? input.findings : [];
     const bySource = Object.create(null);
@@ -210,6 +245,8 @@
     schemaVersion: SESSION_SCHEMA_VERSION,
     normalizeSession,
     getFindingSummary,
+    findScanFindingIds,
+    linkIssueToFindings,
     findingsFromScans,
     addInspectFinding,
     addGuidedFinding,
