@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>ARIA and semantic inspector fixture</title>
+<style>body{font:1rem/1.5 system-ui;max-width:55rem;margin:2rem auto;padding:0 1rem}section{border:1px solid #888;padding:1rem;margin:1rem 0}</style></head>
+<body>
+<main>
+<h1>ARIA and semantic inspector fixture</h1>
+<p>Run the ARIA &amp; Semantic Inspector from A11Y SMART's Inspect tab.</p>
+<section aria-labelledby="valid-title">
+<h2 id="valid-title">Valid examples</h2>
+<button aria-expanded="false" aria-controls="details-panel">Show details</button>
+<div id="details-panel" hidden>Additional details</div>
+<div role="checkbox" aria-checked="false" tabindex="0" aria-labelledby="check-label"></div><span id="check-label">Accept terms</span>
+</section>
+<section>
+<h2>Issues to detect</h2>
+<button aria-expanded="sometimes">Invalid boolean value</button>
+<div role="made-up-widget">Unknown role</div>
+<div role="checkbox">Missing aria-checked</div>
+<button aria-describedby="missing-description-id">Broken description reference</button>
+<div role="tab" aria-selected="perhaps">Invalid selected value</div>
+<div aria-valuenow="many" role="slider">Invalid numeric value</div>
+</section>
+<section>
+<h2>Native semantics review</h2>
+<button role="presentation">Button with presentational role</button>
+<a href="#end" aria-controls="missing-panel">Link with broken controls reference</a>
+</section>
+<p id="end">End of fixture.</p>
+</main>
+</body></html>

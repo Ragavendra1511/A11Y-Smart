@@ -88,6 +88,13 @@
         <p id="name-inspector-status" class="muted" role="status" aria-live="polite">No element selected.</p>
         <div id="name-inspector-results"></div>
       </section>
+      <section class="aria-inspector" aria-labelledby="aria-inspector-title">
+        <h3 id="aria-inspector-title">ARIA &amp; Semantic Inspector</h3>
+        <p class="muted">Reviews common ARIA values and ID references across the active page and accessible frames. Results are inspection hints, not automatic WCAG failures.</p>
+        <button type="button" id="btn-aria-inspect" class="primary">Inspect ARIA &amp; semantics</button>
+        <p id="aria-inspector-status" class="muted" role="status" aria-live="polite">Not run.</p>
+        <div id="aria-inspector-results"></div>
+      </section>
       <h3>Inspection details</h3>
       <div id="inspect-results"></div>
     </section>
@@ -236,6 +243,7 @@
   <script src="issues.js"></script>
   <script src="inspect.js"></script>
   <script src="guided.js"></script>
+  <script src="aria-inspector.js"></script>
   <script src="sidepanel.js"></script>
 </body>
 </html>

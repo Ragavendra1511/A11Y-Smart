@@ -195,3 +195,13 @@ button[aria-pressed="true"] { background: var(--warn); color: #fff; border-color
 .name-inspector pre { max-height: 12rem; }
 .name-inspector button:disabled { opacity: 0.55; cursor: not-allowed; }
 @media (max-width: 24rem) { .name-inspector .name-grid { grid-template-columns: 1fr; } }
+
+
+.aria-inspector { border: 1px solid var(--line); border-radius: 4px; padding: 0.6rem; margin: 0.75rem 0; background: var(--surface); }
+.aria-inspector h3 { margin-top: 0; }
+.aria-inspector .aria-result { border-top: 1px solid var(--line); padding: 0.5rem 0; }
+.aria-inspector .aria-result strong { display: block; overflow-wrap: anywhere; }
+.aria-inspector .aria-meta { color: var(--ink-soft); font-size: 0.8125rem; overflow-wrap: anywhere; }
+.aria-inspector .aria-error { color: var(--fail); }
+.aria-inspector .aria-warning { color: var(--warn); }
+.aria-inspector code { overflow-wrap: anywhere; }
