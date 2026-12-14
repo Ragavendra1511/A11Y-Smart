@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Image alternative text fixture</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;max-width:55rem}.sample{padding:1rem;border:1px solid #aaa;margin:1rem 0}svg{width:180px;height:90px}</style></head><body>
+<h1>Image alternative text examples</h1>
+<section class="sample"><h2>Informative image — expected pass</h2><img width="180" height="90" alt="A red circle beside a blue square" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='90'%3E%3Ccircle cx='35' cy='45' r='25' fill='red'/%3E%3Crect x='90' y='20' width='50' height='50' fill='blue'/%3E%3C/svg%3E"></section>
+<section class="sample"><h2>Decorative image — expected pass</h2><p>A decorative divider follows: <img width="30" height="30" alt="" role="presentation" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Ccircle cx='15' cy='15' r='12' fill='gray'/%3E%3C/svg%3E"> and the sentence continues.</p></section>
+<section class="sample"><h2>Missing alt — intentional failure</h2><img width="180" height="90" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='90'%3E%3Crect width='180' height='90' fill='orange'/%3E%3C/svg%3E"></section>
+<section class="sample"><h2>Filename-like alt — intentional quality issue</h2><img width="180" height="90" alt="IMG_20261214_1042.png" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='90'%3E%3Crect width='180' height='90' fill='teal'/%3E%3C/svg%3E"></section>
+<section class="sample"><h2>Empty alt on potentially informative image — manual review</h2><p>The following image conveys information in this context but is hidden from assistive technology:</p><img width="180" height="90" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='90'%3E%3Ctext x='10' y='50' font-size='18'%3E40 percent%3C/text%3E%3C/svg%3E"></section>
+</body></html>
