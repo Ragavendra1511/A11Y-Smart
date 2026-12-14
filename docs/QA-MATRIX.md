@@ -255,6 +255,25 @@ Document the expected outcome for each fixture independently. Do not use the ext
 5. Checklist results may currently be shared at session level rather than stored per page.
 6. Full multi-page audit projects, consolidated PDF reporting and regression comparison are future capabilities.
 
+## 9. Audit project and page registry (Phase 4.1)
+
+| ID | Test | Expected result |
+|---|---|---|
+| PRJ-001 | Open a new session | An empty audit page registry is available without affecting existing scan/checklist workflows. |
+| PRJ-002 | Add a valid HTTPS page URL | The page appears in the registry and remains after closing/reopening the extension. |
+| PRJ-003 | Add an invalid or unsupported URL | The page is not added; a clear validation message is announced. |
+| PRJ-004 | Add the current HTTP/HTTPS page | The active page URL and title are added to the registry. |
+| PRJ-005 | Add the same URL with a different fragment | The existing page is selected; a duplicate page is not created. |
+| PRJ-006 | Add a page with an optional title | The supplied page title is displayed; the URL remains available as secondary information. |
+| PRJ-007 | Select a registered page | The active tab navigates to that URL; the page is marked selected. |
+| PRJ-008 | Scan a page not yet registered | The page is automatically added and marked scanned after a successful scan. |
+| PRJ-009 | Scan a registered page | Its last-scanned time and status update without creating a duplicate page. |
+| PRJ-010 | Load a session created before this feature | Existing scans remain intact and their page URLs are represented in the registry. |
+| PRJ-011 | Start a new session | The registry is cleared with the rest of the session; prior session data is not silently merged. |
+| PRJ-012 | Use keyboard only with page controls | All inputs and actions are keyboard operable and status messages are announced. |
+
+**Scope note:** This increment adds a project-level page registry only. Checklist outcomes, guided progress, issue ownership and reporting are still session-wide and are not yet page-scoped. Do not interpret the page registry as a complete multi-page audit workflow until later Phase 4 increments are implemented.
+
 ## 9. Execution log
 
 Add one row per test run. Keep the test inventory above as the master plan.
