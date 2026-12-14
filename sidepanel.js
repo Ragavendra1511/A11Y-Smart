@@ -206,6 +206,12 @@ function upsertProjectPage(url, title) {
   if (!session.project.websiteUrl && parsed.origin && parsed.origin !== "null") {
     session.project.websiteUrl = parsed.origin;
   }
+  (session.issues || []).forEach((issue) => {
+    if (issue && auditPageKey(issue.url) === key) issue.pageId = page.id;
+  });
+  (session.findings || []).forEach((finding) => {
+    if (finding && finding.page && auditPageKey(finding.page.url) === key) finding.page.pageId = page.id;
+  });
   return page;
 }
 
