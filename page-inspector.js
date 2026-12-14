@@ -12,6 +12,7 @@
   let rafId = null;
   let listenersBound = false;
   let focusTrackerEl = null;
+  let focusSequenceRecorder = null;
   let autoWatch = false;
   let domObserver = null;
   let watchTimer = null;
@@ -2184,7 +2185,52 @@
     unbindListeners();
   }
 
+  function startFocusSequenceRecorder() {
+    if (focusSequenceRecorder) stopFocusSequenceRecorder();
+    const records = [];
+    let sequenceNumber = 0;
+    let lastTabDirection = "";
+    const onKeyDown = (event) => {
+      if (event.key === "Tab") lastTabDirection = event.shiftKey ? "Shift+Tab" : "Tab";
+      else if (!event.metaKey && !event.ctrlKey && !event.altKey) lastTabDirection = "";
+    };
+    const onFocusIn = (event) => {
+      const target = event.target;
+      if (!target || target.nodeType !== 1 || isOurNode(target)) return;
+      const tag = target.tagName.toLowerCase();
+      const role = target.getAttribute("role") || "";
+      const name = getAccName(target) || (target.textContent || "").replace(/\s+/g, " ").trim().slice(0, 100) || "(no accessible name)";
+      records.push({
+        step: ++sequenceNumber,
+        timestamp: Date.now(),
+        tag,
+        role,
+        name: name.slice(0, 120),
+        selector: cssSelector(target),
+        tabindex: target.getAttribute("tabindex"),
+        navigation: lastTabDirection || "Other focus change"
+      });
+      if (records.length > 100) records.shift();
+      lastTabDirection = "";
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    document.addEventListener("focusin", onFocusIn, true);
+    focusSequenceRecorder = { records, onKeyDown, onFocusIn };
+    return { ok: true, recording: true };
+  }
+
+  function stopFocusSequenceRecorder() {
+    if (!focusSequenceRecorder) return { ok: true, recording: false, records: [] };
+    document.removeEventListener("keydown", focusSequenceRecorder.onKeyDown, true);
+    document.removeEventListener("focusin", focusSequenceRecorder.onFocusIn, true);
+    const records = focusSequenceRecorder.records.slice();
+    focusSequenceRecorder = null;
+    return { ok: true, recording: false, records };
+  }
+
   window.__a11ySmartInspect = {
+    startFocusSequence() { return startFocusSequenceRecorder(); },
+    stopFocusSequence() { return stopFocusSequenceRecorder(); },
     apply(checks, opts) {
       activeChecks = Array.isArray(checks) ? checks.slice() : [];
       if (opts && typeof opts.watch === "boolean") autoWatch = opts.watch;

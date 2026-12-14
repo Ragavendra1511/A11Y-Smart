@@ -51,6 +51,7 @@ let inspectFrozen = false;
 let longDescHintValue = "";
 let apgWidgetTypeValue = "auto";
 const openInspectCards = new Set();
+let focusSequenceActive = false;
 
 const APG_WIDGET_OPTIONS = [
   { value: "auto", label: "Auto-detect widget" },
@@ -1715,6 +1716,95 @@ async function cancelNameInspectorPicker() {
   announce("Element picker cancelled.");
 }
 
+
+async function runFocusSequenceRecorder() {
+  const button = $("#btn-focus-sequence");
+  const status = $("#focus-sequence-status");
+  const output = $("#focus-sequence-results");
+  const tab = await getActiveTab();
+  if (!tab || !isScannable(tab.url)) {
+    if (status) status.textContent = "Open a regular web page before recording focus.";
+    return;
+  }
+  let frames = [{ frameId: 0, url: tab.url }];
+  try {
+    const found = await chrome.webNavigation.getAllFrames({ tabId: tab.id });
+    if (Array.isArray(found) && found.length) frames = found;
+  } catch (err) { /* top frame fallback */ }
+
+  if (!focusSequenceActive) {
+    let started = 0;
+    for (const frame of frames) {
+      const target = { tabId: tab.id, frameIds: [frame.frameId] };
+      try {
+        const [{ result: exists }] = await chrome.scripting.executeScript({
+          target, func: () => !!window.__a11ySmartInspect
+        });
+        if (!exists) await chrome.scripting.executeScript({ target, files: ["page-inspector.js"] });
+        await chrome.scripting.executeScript({
+          target, func: () => window.__a11ySmartInspect.startFocusSequence()
+        });
+        started++;
+      } catch (err) { /* inaccessible frame */ }
+    }
+    if (!started) {
+      if (status) status.textContent = "Could not start recording in this page.";
+      return;
+    }
+    focusSequenceActive = true;
+    if (button) button.textContent = "Stop and show sequence";
+    if (status) status.textContent = "Recording. Return to the web page and use Tab and Shift+Tab. Activate Stop and show sequence when finished.";
+    if (output) output.replaceChildren();
+    return;
+  }
+
+  const allRecords = [];
+  let stopped = 0;
+  for (const frame of frames) {
+    try {
+      const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id, frameIds: [frame.frameId] },
+        func: () => window.__a11ySmartInspect
+          ? window.__a11ySmartInspect.stopFocusSequence()
+          : { ok: false, records: [] }
+      });
+      if (result && result.ok) {
+        stopped++;
+        (result.records || []).forEach((record) => allRecords.push({
+          ...record,
+          frameId: frame.frameId,
+          frameUrl: frame.url || ""
+        }));
+      }
+    } catch (err) { /* frame may have navigated */ }
+  }
+  allRecords.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+  focusSequenceActive = false;
+  if (button) button.textContent = "Start focus sequence recording";
+  if (status) status.textContent = `Captured ${allRecords.length} focus change(s) across ${stopped} accessible frame(s). This is observed interaction evidence, not a conformance verdict.`;
+  if (output) {
+    output.replaceChildren();
+    if (!allRecords.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = "No focus changes were captured. Start again, then use Tab or Shift+Tab on the page.";
+      output.appendChild(empty);
+    } else {
+      const list = document.createElement("ol");
+      allRecords.forEach((record, index) => {
+        const item = document.createElement("li");
+        const strong = document.createElement("strong");
+        strong.textContent = `${index + 1}. ${record.name || "(no accessible name)"}`;
+        const detail = document.createElement("div");
+        detail.className = "muted";
+        detail.textContent = `<${record.tag}>${record.role ? " role=" + record.role : ""} · ${record.navigation} · Frame ${record.frameId} · ${record.selector}`;
+        item.append(strong, detail);
+        list.appendChild(item);
+      });
+      output.appendChild(list);
+    }
+  }
+}
 
 function initInspectUI() {
   renderInspectToggles();

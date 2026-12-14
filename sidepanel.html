@@ -95,6 +95,13 @@
         <p id="aria-inspector-status" class="muted" role="status" aria-live="polite">Not run.</p>
         <div id="aria-inspector-results"></div>
       </section>
+      <section class="focus-sequence" aria-labelledby="focus-sequence-title">
+        <h3 id="focus-sequence-title">Focus Sequence Recorder</h3>
+        <p class="muted">Record actual focus changes while you use Tab and Shift+Tab. Use this to review the sequence and identify unexpected jumps. Recording is temporary and limited to this page session.</p>
+        <button type="button" id="btn-focus-sequence" class="primary">Start focus sequence recording</button>
+        <p id="focus-sequence-status" class="muted" role="status" aria-live="polite">Not recording.</p>
+        <div id="focus-sequence-results"></div>
+      </section>
       <h3>Inspection details</h3>
       <div id="inspect-results"></div>
     </section>
