@@ -274,7 +274,7 @@ Document the expected outcome for each fixture independently. Do not use the ext
 
 **Scope note:** This increment adds a project-level page registry only. Checklist outcomes, guided progress, issue ownership and reporting are still session-wide and are not yet page-scoped. Do not interpret the page registry as a complete multi-page audit workflow until later Phase 4 increments are implemented.
 
-## 9. Execution log
+## 10. Execution log
 
 Add one row per test run. Keep the test inventory above as the master plan.
 
