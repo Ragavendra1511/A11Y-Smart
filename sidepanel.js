@@ -503,6 +503,10 @@ function renderNodeShot(box, n, v) {
 }
 
 async function captureElementShot(n, v, box) {
+  if (n && Number.isInteger(n.frameId) && n.frameId !== 0) {
+    announce("Iframe element screenshots are not yet supported. Highlight the element in its frame and capture the visible tab manually for now.");
+    return;
+  }
   const tab = await getActiveTab();
   if (!tab || !isScannable(tab.url)) { announce("Open the scanned page in the tab first."); return; }
   if (!Array.isArray(n.target) || n.target.length !== 1 || typeof n.target[0] !== "string") {
@@ -550,15 +554,22 @@ async function captureElementShot(n, v, box) {
   }
 }
 
-function inspectInElements(target) {
+function inspectInElements(nodeOrTarget) {
   if (!IN_DEVTOOLS) return;
+  const node = Array.isArray(nodeOrTarget) ? { target: nodeOrTarget, frameId: 0 } : (nodeOrTarget || {});
+  const target = node.target;
   if (!Array.isArray(target) || target.length !== 1 || typeof target[0] !== "string") {
-    announce("This element is inside an iframe or shadow DOM and can't be selected here yet.");
+    announce("This element uses a complex selector and cannot be selected in the Elements panel.");
     return;
   }
-  chrome.devtools.inspectedWindow.eval(`inspect(document.querySelector(${JSON.stringify(target[0])}))`, (res, err) => {
-    announce(err && err.isException ? "Could not select the element in the Elements panel." : "Element selected in the Elements panel.");
-  });
+  const options = node.frameId && node.frameUrl ? { frameURL: node.frameUrl } : {};
+  chrome.devtools.inspectedWindow.eval(
+    `inspect(document.querySelector(${JSON.stringify(target[0])}))`,
+    options,
+    (res, err) => {
+      announce(err && err.isException ? "Could not select the element in the Elements panel." : "Element selected in the Elements panel.");
+    }
+  );
 }
 
 function selectorText(target) {
@@ -696,7 +707,7 @@ function ruleItem(v, scan, kind) {
           }
         }) : null,
         el("button", { type: "button", text: "Capture screenshot with element boxed", "aria-label": `Capture a full-view screenshot with ${label} boxed`, onclick: () => captureElementShot(n, v, shotBox) }),
-        IN_DEVTOOLS ? el("button", { type: "button", text: "Show in Elements panel", "aria-label": `Show ${label} in the Elements panel`, onclick: () => inspectInElements(n.target) }) : null
+        IN_DEVTOOLS ? el("button", { type: "button", text: "Show in Elements panel", "aria-label": `Show ${label} in the Elements panel`, onclick: () => inspectInElements(n) }) : null
       ),
       shotBox
     ));
