@@ -967,6 +967,7 @@ function buildIssueBody(issue) {
     out.push(el("h4", { text: "Elements in this issue" }),
       el("ul", { class: "nodes" }, issue.nodes.map((n, i) => el("li", { class: "node" },
         el("p", {}, `Element ${i + 1}: `, el("code", { text: selectorText(n.target) })),
+        n.summary ? el("pre", { class: "finding-summary", text: n.summary }) : null,
         el("button", { type: "button", text: "Scroll to it and capture", "aria-label": `Scroll to element ${i + 1} and capture a screenshot`, onclick: () => captureForIssue(issue, i) })))));
   }
 
