@@ -2188,6 +2188,7 @@
   function startFocusSequenceRecorder() {
     if (focusSequenceRecorder) stopFocusSequenceRecorder();
     const records = [];
+    let sequenceNumber = 0;
     let lastTabDirection = "";
     const onKeyDown = (event) => {
       if (event.key === "Tab") lastTabDirection = event.shiftKey ? "Shift+Tab" : "Tab";
@@ -2200,7 +2201,8 @@
       const role = target.getAttribute("role") || "";
       const name = getAccName(target) || (target.textContent || "").replace(/\\s+/g, " ").trim().slice(0, 100) || "(no accessible name)";
       records.push({
-        step: records.length + 1,
+        step: ++sequenceNumber,
+        timestamp: Date.now(),
         tag,
         role,
         name: name.slice(0, 120),
