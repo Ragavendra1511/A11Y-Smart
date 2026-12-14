@@ -21,6 +21,7 @@ These pages are deterministic, local test inputs for manual and automated access
 | `color-contrast.html` | Known text contrast pairs and non-text control boundary | `#777777` on white is approximately 4.48:1 and fails 4.5:1 for normal text; black on white passes at 21:1. |
 | `iframes.html` + `iframe-child.html` | Same-origin child page, two frames, titled and untitled frame | Check frame titles and whether scanning/inspection includes same-origin frame content. Cross-origin behavior is not tested by this local fixture. |
 | `dynamic-content.html` | Content inserted, removed, and status text updated after activation | Activate controls and inspect updated DOM, status announcements, and whether a fresh scan sees inserted content. |
+| `accessible-name-inspector.html` | aria-labelledby (multiple and broken IDs), aria-label, empty aria-label, native labels, alt text, text content, title fallback, aria-describedby | Use the Accessible Name Inspector picker and compare the estimated source, referenced IDs, missing references, and description. Treat results as explanatory estimates, not browser accessibility-tree output. |
 
 ## Important notes
 - The failures are intentionally authored. Do not interpret them as production defects.
