@@ -13,7 +13,7 @@ function loadMigration() {
   const window = { crypto: { randomUUID: () => "test-uuid" } };
   vm.runInNewContext(modelSource, { window });
   vm.runInNewContext(migrationSource, { window });
-  return window.A11ySmartSessionMigration;
+  return { api: window.A11ySmartSessionMigration, window };
 }
 
 function legacySession() {
@@ -49,7 +49,7 @@ function legacySession() {
 }
 
 test("adds schema version and findings while preserving all legacy session collections", () => {
-  const migration = loadMigration();
+  const { api: migration } = loadMigration();
   const session = legacySession();
   const normalized = migration.normalizeSession(session);
 
@@ -62,7 +62,7 @@ test("adds schema version and findings while preserving all legacy session colle
 });
 
 test("maps legacy triage and incomplete results into canonical assessment states", () => {
-  const normalized = loadMigration().normalizeSession(legacySession());
+  const normalized = loadMigration().api.normalizeSession(legacySession());
   const confirmed = normalized.findings.find((f) => f.target.selector === "#save");
   const open = normalized.findings.find((f) => f.target.selector === "#cancel");
   const needsReview = normalized.findings.find((f) => f.target.selector === ".text");
@@ -75,7 +75,7 @@ test("maps legacy triage and incomplete results into canonical assessment states
 });
 
 test("keeps finding IDs stable and does not duplicate findings across repeated normalization", () => {
-  const migration = loadMigration();
+  const { api: migration } = loadMigration();
   const session = migration.normalizeSession(legacySession());
   const firstIds = session.findings.map((f) => f.id);
   const second = migration.normalizeSession(session);
@@ -114,7 +114,7 @@ test("uses updated legacy triage as the source of truth over a stale migrated as
 });
 
 test("retains non-scan findings already stored in the session", () => {
-  const migration = loadMigration();
+  const { api: migration } = loadMigration();
   const session = legacySession();
   session.findings = [{
     id: "manual-1",
@@ -128,10 +128,57 @@ test("retains non-scan findings already stored in the session", () => {
 });
 
 test("normalization safely handles a missing or malformed session", () => {
-  const migration = loadMigration();
+  const { api: migration } = loadMigration();
   const normalized = migration.normalizeSession({ scans: null, issues: {}, triage: null });
   assert.equal(normalized.schemaVersion, 2);
   assert.deepEqual(Array.from(normalized.scans), []);
   assert.deepEqual(Array.from(normalized.findings), []);
   assert.deepEqual(Object.keys(normalized.issues), []);
+});
+
+
+
+test("adds Inspect and Guided findings idempotently to the active session", () => {
+  const { api, window } = loadMigration();
+  const session = api.normalizeSession({ scans: [], findings: [] });
+  window.__A11Y_SMART_ACTIVE_SESSION__ = session;
+
+  const inspect = { label: "Image needs review", detail: "Alternative text is insufficient", selector: "img.hero", sc: "1.1.1" };
+  const page = { url: "https://example.test", title: "Example" };
+  const firstInspect = api.addInspectFinding(inspect, page);
+  const secondInspect = api.addInspectFinding(inspect, page);
+  assert.equal(firstInspect.id, secondInspect.id);
+  assert.equal(session.findings.length, 1);
+  assert.equal(session.findings[0].source.module, "inspect");
+
+  const failure = { testId: "keyboard", title: "Keyboard trap", detail: "Focus cannot leave dialog", selector: "#dialog", sc: "2.1.2" };
+  const firstGuided = api.addGuidedFinding(failure, { testId: "keyboard", url: page.url, title: page.title });
+  const secondGuided = api.addGuidedFinding(failure, { testId: "keyboard", url: page.url, title: page.title });
+  assert.equal(firstGuided.id, secondGuided.id);
+  assert.equal(session.findings.length, 2);
+  assert.equal(session.findings[1].source.module, "guided");
+});
+
+test("creates one manual finding per issue element and updates them by stable issue identity", () => {
+  const { api, window } = loadMigration();
+  const session = api.normalizeSession({ scans: [], findings: [] });
+  window.__A11Y_SMART_ACTIVE_SESSION__ = session;
+  const issue = {
+    id: "issue-77",
+    oneLiner: "Form control has no accessible name",
+    url: "https://example.test/form",
+    pageTitle: "Form",
+    sc: "4.1.2",
+    nodes: [
+      { target: ["#email"], html: "<input id=\\"email\\">", summary: "No accessible name" },
+      { target: ["#phone"], html: "<input id=\\"phone\\">", summary: "No accessible name" }
+    ]
+  };
+  const first = api.addManualIssueFindings(issue);
+  const second = api.addManualIssueFindings(issue);
+  assert.equal(first.length, 2);
+  assert.equal(second.length, 2);
+  assert.deepEqual(first.map((f) => f.id), second.map((f) => f.id));
+  assert.equal(session.findings.length, 2);
+  assert.ok(session.findings.every((f) => f.source.module === "manual"));
 });
