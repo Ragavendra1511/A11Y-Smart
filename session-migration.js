@@ -32,9 +32,26 @@
     return "finding_legacy_" + (hash >>> 0).toString(16).padStart(8, "0");
   }
 
+  function legacyTriageKey(scan, rule, node) {
+    return pageKey(scan && scan.url) + "||" + text(rule && rule.id) + "||" + selectorText(node && node.target);
+  }
+
+  function frameTriageKey(scan, rule, node) {
+    const frameId = Number.isInteger(node && node.frameId) ? String(node.frameId) : "";
+    const frameUrl = encodeURIComponent(text(node && node.frameUrl));
+    return legacyTriageKey(scan, rule, node) + "||frame:" + frameId + "||" + frameUrl;
+  }
+
   function triageFor(session, scan, rule, node) {
-    const key = pageKey(scan.url) + "||" + rule.id + "||" + selectorText(node.target);
-    return session.triage[key] || null;
+    const framed = session.triage[frameTriageKey(scan, rule, node)];
+    if (framed) return framed;
+    // Old keys did not include frame identity. Only reuse one when the selector is
+    // unique within this rule; otherwise its original frame cannot be determined.
+    const selector = selectorText(node && node.target);
+    const matchingNodes = (Array.isArray(rule && rule.nodes) ? rule.nodes : [])
+      .filter((candidate) => selectorText(candidate && candidate.target) === selector);
+    if (matchingNodes.length !== 1) return null;
+    return session.triage[legacyTriageKey(scan, rule, node)] || null;
   }
 
   function statusFromLegacy(status, fallback) {
