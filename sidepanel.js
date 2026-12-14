@@ -1015,6 +1015,14 @@ function renderReport() {
   box.append(el("p", { text: `Pages scanned with axe-core: ${session.scans.length}.` }));
   const tri = Object.values(session.triage);
   box.append(el("p", { text: `Scan triage: ${tri.filter((t) => t.status === "valid").length} valid, ${tri.filter((t) => t.status === "fp").length} false positive. Issues written: ${session.issues.length}.` }));
+  const findingSummary = window.A11ySmartSessionMigration.getFindingSummary(session);
+  const sourceSummary = Object.entries(findingSummary.bySource).map(([source, count]) => `${source}: ${count}`).join(", ") || "None recorded";
+  const statusSummary = Object.entries(findingSummary.byStatus).map(([status, count]) => `${status}: ${count}`).join(", ") || "None recorded";
+  box.append(el("h3", { text: "Unified finding overview" }));
+  box.append(el("p", { text: `Recorded occurrences: ${findingSummary.total}. These include scan, Inspect, Guided and manual findings.` }));
+  box.append(el("p", { text: `By source: ${sourceSummary}.` }));
+  box.append(el("p", { text: `By assessment: ${statusSummary}.` }));
+
   const failed = checklist.criteria.filter((c) => getResult(c.id).result === "fail");
   box.append(el("h3", { text: "Failed criteria" }));
   if (!failed.length) box.append(el("p", { class: "muted", text: "No failed criteria recorded yet." }));
@@ -1047,6 +1055,9 @@ function exportCsv() {
     rows = issuesCsvRows();
   } else if (kind === "checklist") {
     rows = checklistCsvRows();
+  } else if (kind === "findings") {
+    rows = findingCsvRows();
+    if (rows.length < 2) { announce("There are no unified findings to export yet."); return; }
   } else {
     rows = scanCsvRows();
     if (rows.length < 2) { announce("There are no scan findings to export. Scan a page first, or tick the option to include unreviewed results."); return; }
@@ -1054,6 +1065,29 @@ function exportCsv() {
   const name = `a11y-smart-${kind}-${slug(session.siteName)}-${new Date().toISOString().slice(0, 10)}.csv`;
   download(name, "text/csv;charset=utf-8", csvText(rows));
   announce(`CSV exported with ${rows.length - 1} ${rows.length === 2 ? "row" : "rows"}.`);
+}
+
+function findingCsvRows() {
+  const rows = [["Finding ID", "Source", "Rule or test ID", "Title", "Description", "Page URL", "Page title",
+    "Element selector", "Element HTML", "Element summary", "Impact", "WCAG criteria", "Assessment status",
+    "Assessment rationale", "Frame URL", "Frame ID", "Evidence notes", "Created", "Updated"]];
+  (session.findings || []).forEach((finding) => {
+    const source = finding.source || {};
+    const rule = finding.rule || {};
+    const page = finding.page || {};
+    const target = finding.target || {};
+    const assessment = finding.assessment || {};
+    const evidence = finding.evidence || {};
+    rows.push([
+      finding.id || "", source.module || "", source.ruleId || source.testId || "", rule.title || "", rule.description || "",
+      page.url || "", page.title || "", target.selector || "", target.html || "", target.summary || "", rule.impact || "",
+      (finding.wcag || []).map((item) => item.id).filter(Boolean).join("; "),
+      assessment.status || "", assessment.rationale || "", target.frameUrl || "", target.frameId === null || target.frameId === undefined ? "" : target.frameId,
+      (evidence.notes || []).join("; "), finding.timestamps && finding.timestamps.createdAt || "",
+      finding.timestamps && finding.timestamps.updatedAt || ""
+    ]);
+  });
+  return rows;
 }
 
 function includeUnreviewed() {
