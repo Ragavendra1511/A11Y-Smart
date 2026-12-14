@@ -26,7 +26,7 @@
     const add = (el, severity, title, detail) => findings.push({
       severity, title, detail, selector: selector(el),
       tag: el.tagName.toLowerCase(), role: el.getAttribute("role") || "",
-      html: (el.outerHTML || "").replace(/\\s+/g," ").slice(0,220)
+      html: (el.outerHTML || "").replace(/\s+/g," ").slice(0,220)
     });
     const selector = (el) => {
       if (el.id) return "#" + el.id;
@@ -45,7 +45,7 @@
       if (el.closest("#a11y-smart-inspect-root")) return;
       const roleRaw=(el.getAttribute("role")||"").trim();
       if(roleRaw) {
-        const tokens=roleRaw.toLowerCase().split(/\\s+/).filter(Boolean);
+        const tokens=roleRaw.toLowerCase().split(/\s+/).filter(Boolean);
         const recognized=tokens.filter(t=>knownRoles.has(t));
         if(!recognized.length) add(el,"error","Unrecognised ARIA role","No recognised role token was found in: "+roleRaw);
         else if(tokens[0]!==recognized[0]) add(el,"warning","Role fallback token used","The first recognised role is "+recognized[0]+". Verify fallback intent and support.");
@@ -56,7 +56,7 @@
       idRefs.forEach(attr => {
         const raw=(el.getAttribute(attr)||"").trim();
         if(!raw) return;
-        const missing=raw.split(/\\s+/).filter(id=>id && !document.getElementById(id));
+        const missing=raw.split(/\s+/).filter(id=>id && !document.getElementById(id));
         if(missing.length) add(el,"error","Unresolved "+attr+" reference","Missing ID"+(missing.length>1?"s":"")+": "+missing.join(", "));
       });
       Object.entries(values).forEach(([attr,allowed]) => {
@@ -71,7 +71,7 @@
           add(el,"error","Non-numeric "+attr,attr+" must contain a numeric value.");
       });
       if(roleRaw) {
-        const role=roleRaw.toLowerCase().split(/\\s+/)[0];
+        const role=roleRaw.toLowerCase().split(/\s+/)[0];
         const required={
           checkbox:["aria-checked"],radio:["aria-checked"],switch:["aria-checked"],
           slider:["aria-valuenow"],spinbutton:["aria-valuenow"],
