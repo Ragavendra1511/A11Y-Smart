@@ -156,6 +156,8 @@ Use fixture pages with known positive and negative examples.
 | ISS-010 | Reload and reopen issues | Saved issues and evidence persist as documented. | High | Not Run |
 | ISS-011 | Add and edit a screenshot evidence description | Description saves with the correct screenshot, remains editable, and updates the image alternative text in the issue editor. | Medium | Not Run |
 | ISS-012 | Create an issue from multiple valid color-contrast instances | The issue retains and displays each element's contrast failure summary, including foreground/background hex values and measured/expected contrast ratios. | High | Not Run |
+| ISS-013 | Capture screenshots for individual instances in a grouped issue | A screenshot captured using an element's 'Scroll to it and capture' action appears under that same element instance, not under another instance or only in the general screenshots section. | High | Not Run |
+| ISS-014 | Review auto-generated screenshot annotations | Automatically generated element boxes use a thin, clearly visible outline that does not obscure the element or surrounding content. | Medium | Not Run |
 
 ### H. AI assistant and privacy
 
