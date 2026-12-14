@@ -146,6 +146,7 @@ Use fixture pages with known positive and negative examples.
 | ISS-008 | Mask sensitive screenshot areas | Mask is applied to exported evidence and hidden content is not exposed. | Critical | Not Run |
 | ISS-009 | Edit and delete test issue | Correct record is updated or removed with suitable confirmation. | Medium | Not Run |
 | ISS-010 | Reload and reopen issues | Saved issues and evidence persist as documented. | High | Not Run |
+| ISS-011 | Add and edit a screenshot evidence description | Description saves with the correct screenshot, remains editable, and updates the image alternative text in the issue editor. | Medium | Not Run |
 
 ### H. AI assistant and privacy
 
@@ -173,6 +174,7 @@ Use synthetic test data and test API keys only.
 | REP-006 | Export built-in and custom report fields | Selected fields appear in expected order and format. | Medium | Not Run |
 | REP-007 | Export with no findings/issues | Empty report is handled cleanly. | Low | Not Run |
 | REP-008 | Review all exported files for sensitive data | No API keys or intentionally masked content is exposed. | Critical | Not Run |
+| REP-009 | Export screenshots with evidence descriptions | Descriptions appear as escaped figure captions and meaningful image alternative text; screenshots without descriptions retain a safe fallback. | Medium | Not Run |
 
 ## 4. Iframe and Shadow DOM compatibility
 
