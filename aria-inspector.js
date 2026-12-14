@@ -7,7 +7,7 @@
   if (!button || !status || !output) return;
 
   const scanFrame = () => {
-    const knownRoles = new Set(("alert alertdialog application article banner blockquote button caption cell checkbox code columnheader combobox complementary contentinfo definition deletion dialog directory document emphasis feed figure form generic grid gridcell group heading img insertion link list listbox listitem log main marquee math menu menubar menuitem menuitemcheckbox menuitemradio meter navigation none note option paragraph presentation progressbar radio radiogroup region row rowgroup rowheader scrollbar search searchbox separator slider spinbutton status strong subscript suggestion superscript tab table tablist tabpanel term textbox time timer toolbar tooltip tree treegrid treeitem").split(" "));
+    const knownRoles = new Set(("alert alertdialog application article banner blockquote button caption cell checkbox code columnheader combobox complementary contentinfo definition deletion dialog directory document emphasis feed figure form generic grid gridcell group heading img insertion link list listbox listitem log main marquee math menu menubar menuitem menuitemcheckbox menuitemradio meter navigation none note option paragraph presentation progressbar radio radiogroup region row rowgroup rowheader scrollbar search searchbox separator slider spinbutton status strong switch subscript suggestion superscript tab table tablist tabpanel term textbox time timer toolbar tooltip tree treegrid treeitem").split(" "));
     const idRefs = ["aria-labelledby","aria-describedby","aria-controls","aria-owns","aria-flowto","aria-errormessage"];
     const values = {
       "aria-hidden": ["true","false"],
@@ -19,7 +19,7 @@
       "aria-required": ["true","false"],
       "aria-invalid": ["true","false","grammar","spelling"],
       "aria-live": ["off","polite","assertive"],
-      "aria-current": ["page","step","location","date","time","true","false",""],
+      "aria-current": ["page","step","location","date","time","true","false"],
       "aria-haspopup": ["false","true","menu","listbox","tree","grid","dialog"]
     };
     const findings = [];
@@ -47,7 +47,7 @@
       if(roleRaw) {
         const tokens=roleRaw.toLowerCase().split(/\s+/).filter(Boolean);
         const recognized=tokens.filter(t=>knownRoles.has(t));
-        if(!recognized.length) add(el,"error","Unrecognised ARIA role","No recognised role token was found in: "+roleRaw);
+        if(!recognized.length) add(el,"warning","Role token not recognised by inspector","No configured role token was recognised in: "+roleRaw+". Verify against the current WAI-ARIA role definition.");
         else if(tokens[0]!==recognized[0]) add(el,"warning","Role fallback token used","The first recognised role is "+recognized[0]+". Verify fallback intent and support.");
         if(tokens.includes("none") || tokens.includes("presentation")) {
           if(el.matches("button,a[href],input,select,textarea,h1,h2,h3,h4,h5,h6,table,ul,ol")) add(el,"warning","Presentational role on native semantics","The role may suppress native semantics. Verify that this is intentional and does not remove required interaction semantics.");
@@ -64,10 +64,10 @@
         const val=(el.getAttribute(attr)||"").trim().toLowerCase();
         if(!allowed.includes(val)) add(el,"error","Invalid "+attr+" value",'Received "'+val+'". Expected: '+allowed.filter(Boolean).join(", "));
       });
-      if(el.hasAttribute("aria-valuenow") && !Number.isFinite(Number(el.getAttribute("aria-valuenow"))))
+      if(el.hasAttribute("aria-valuenow") && (!el.getAttribute("aria-valuenow").trim() || !Number.isFinite(Number(el.getAttribute("aria-valuenow")))))
         add(el,"error","Non-numeric aria-valuenow","aria-valuenow must contain a numeric value.");
       ["aria-valuemin","aria-valuemax"].forEach(attr=>{
-        if(el.hasAttribute(attr) && !Number.isFinite(Number(el.getAttribute(attr))))
+        if(el.hasAttribute(attr) && (!el.getAttribute(attr).trim() || !Number.isFinite(Number(el.getAttribute(attr)))))
           add(el,"error","Non-numeric "+attr,attr+" must contain a numeric value.");
       });
       if(roleRaw) {
