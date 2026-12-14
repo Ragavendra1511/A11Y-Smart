@@ -77,16 +77,22 @@ function download(filename, mime, text) {
 /* ---------- session state ---------- */
 
 function newSession() {
-  return { id: String(Date.now()), siteName: "", createdAt: new Date().toISOString(), scans: [], results: {}, issues: [], triage: {}, guided: {} };
+  return {
+    schemaVersion: 2,
+    id: String(Date.now()),
+    siteName: "",
+    createdAt: new Date().toISOString(),
+    scans: [],
+    findings: [],
+    results: {},
+    issues: [],
+    triage: {},
+    guided: {}
+  };
 }
 
 function normalizeSession(sess) {
-  sess.scans = sess.scans || [];
-  sess.results = sess.results || {};
-  sess.issues = sess.issues || [];
-  sess.triage = sess.triage || {};
-  sess.guided = sess.guided || {};
-  return sess;
+  return window.A11ySmartSessionMigration.normalizeSession(sess);
 }
 
 function showTab(tabId) {
