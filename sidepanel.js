@@ -77,7 +77,7 @@ function download(filename, mime, text) {
 /* ---------- session state ---------- */
 
 function newSession() {
-  return {
+  const created = {
     schemaVersion: 2,
     id: String(Date.now()),
     siteName: "",
@@ -89,10 +89,14 @@ function newSession() {
     triage: {},
     guided: {}
   };
+  window.__A11Y_SMART_ACTIVE_SESSION__ = created;
+  return created;
 }
 
 function normalizeSession(sess) {
-  return window.A11ySmartSessionMigration.normalizeSession(sess);
+  const normalized = window.A11ySmartSessionMigration.normalizeSession(sess);
+  window.__A11Y_SMART_ACTIVE_SESSION__ = normalized;
+  return normalized;
 }
 
 function showTab(tabId) {
