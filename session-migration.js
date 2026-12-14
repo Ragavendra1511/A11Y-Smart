@@ -86,7 +86,9 @@
             finding.assessment.rationale = triage ? text(triage.reason) : "";
 
             if (prior) {
-              if (prior.assessment && ["open", "confirmed", "false-positive", "needs-review", "resolved"].includes(prior.assessment.status)) {
+              // The legacy triage collection remains authoritative when a matching
+              // triage record exists; otherwise retain edits made directly to a finding.
+              if (!triage && prior.assessment && ["open", "confirmed", "false-positive", "needs-review", "resolved"].includes(prior.assessment.status)) {
                 finding.assessment = Object.assign({}, finding.assessment, prior.assessment);
               }
               if (prior.evidence && typeof prior.evidence === "object") {
