@@ -140,6 +140,19 @@ function ensureProjectState(target) {
   if (!project.pages.some((page) => page.id === project.selectedPageId)) {
     project.selectedPageId = project.pages.length ? project.pages[0].id : null;
   }
+  const pageIdForUrl = (url) => {
+    const key = auditPageKey(url);
+    const page = key ? project.pages.find((item) => auditPageKey(item.url) === key) : null;
+    return page ? page.id : null;
+  };
+  (Array.isArray(value.findings) ? value.findings : []).forEach((finding) => {
+    if (!finding || !finding.page) return;
+    const pageId = pageIdForUrl(finding.page.url);
+    if (pageId) finding.page.pageId = pageId;
+  });
+  (Array.isArray(value.issues) ? value.issues : []).forEach((issue) => {
+    if (issue) issue.pageId = pageIdForUrl(issue.url);
+  });
   return value;
 }
 
@@ -193,6 +206,12 @@ function upsertProjectPage(url, title) {
   if (!session.project.websiteUrl && parsed.origin && parsed.origin !== "null") {
     session.project.websiteUrl = parsed.origin;
   }
+  (session.issues || []).forEach((issue) => {
+    if (issue && auditPageKey(issue.url) === key) issue.pageId = page.id;
+  });
+  (session.findings || []).forEach((finding) => {
+    if (finding && finding.page && auditPageKey(finding.page.url) === key) finding.page.pageId = page.id;
+  });
   return page;
 }
 
@@ -208,6 +227,9 @@ function renderProjectPages() {
   pages.forEach((page) => {
     const selected = page.id === session.project.selectedPageId;
     const label = page.title || page.url;
+    const pageKey = auditPageKey(page.url);
+    const findingCount = (session.findings || []).filter((finding) => finding && finding.page && auditPageKey(finding.page.url) === pageKey).length;
+    const issueCount = (session.issues || []).filter((issue) => issue && auditPageKey(issue.url) === pageKey).length;
     const state = page.lastScannedAt ? "Last scanned " + fmtTime(page.lastScannedAt)
       : page.status === "in-progress" ? "Scan in progress"
       : page.status === "scan-failed" ? "Last scan failed" : "Not scanned";
@@ -215,7 +237,8 @@ function renderProjectPages() {
       el("div", { class: "project-page-info" },
         el("strong", { text: label }),
         el("span", { class: "muted project-page-url", text: page.url }),
-        el("span", { class: "muted", text: state })
+        el("span", { class: "muted", text: state }),
+        el("span", { class: "muted", text: `Findings: ${findingCount} · Issues: ${issueCount}` })
       ),
       el("button", {
         type: "button",

@@ -237,12 +237,24 @@ function refreshPreviews() {
 
 /* ---------- issue model ---------- */
 
+function projectPageIdForUrl(url) {
+  let key = "";
+  try { const parsed = new URL(String(url || "")); parsed.hash = ""; key = parsed.href; } catch (err) { return null; }
+  const pages = session && session.project && Array.isArray(session.project.pages) ? session.project.pages : [];
+  const page = pages.find((item) => {
+    try { const parsed = new URL(item.url); parsed.hash = ""; return parsed.href === key; } catch (err) { return false; }
+  });
+  return page ? page.id : null;
+}
+
 function newIssue(opts) {
   const issue = Object.assign({
     id: newId(), createdAt: new Date().toISOString(), templateId: settings.lastTemplate,
-    oneLiner: "", sc: "", url: "", pageTitle: "", source: null, nodes: [], findingIds: [], shots: [], fields: {}, prevFields: null
+    oneLiner: "", sc: "", url: "", pageTitle: "", pageId: null, source: null, nodes: [], findingIds: [], shots: [], fields: {}, prevFields: null
   }, opts || {});
+  issue.pageId = projectPageIdForUrl(issue.url);
   session.issues.push(issue);
+  if (typeof renderProjectPages === "function") renderProjectPages();
   queueSave();
   return issue;
 }
@@ -303,6 +315,7 @@ function syncManualIssueFinding(issue) {
   if (!issue || !String(issue.oneLiner || "").trim() || !window.A11ySmartSessionMigration) return;
   const findings = window.A11ySmartSessionMigration.addManualIssueFindings(issue);
   window.A11ySmartSessionMigration.linkIssueToFindings(issue, findings);
+  if (typeof renderProjectPages === "function") renderProjectPages();
   queueSave();
 }
 
@@ -933,8 +946,11 @@ function buildIssueBody(issue) {
   urlIn.value = issue.url || "";
   urlIn.addEventListener("input", () => {
     issue.url = urlIn.value;
+    issue.pageId = projectPageIdForUrl(issue.url);
     if (issue.findingSource === "manual") syncManualIssueFinding(issue);
     queueSave();
+    renderIssuesPageFilter();
+    if (typeof renderProjectPages === "function") renderProjectPages();
     refreshPreviews();
   });
   const one = el("textarea", { id: `one-${id}`, rows: "2" });
@@ -1072,6 +1088,7 @@ function buildIssueBody(issue) {
   delBtn.addEventListener("click", () => {
     if (!armed) { armed = true; delBtn.textContent = "Select again to confirm"; announce("Select the button again to delete this issue."); setTimeout(() => { armed = false; delBtn.textContent = "Delete issue"; }, 6000); return; }
     session.issues = session.issues.filter((x) => x.id !== issue.id);
+    if (typeof renderProjectPages === "function") renderProjectPages();
     queueSave(); renderIssues(); announce("Issue deleted.");
   });
   out.push(el("div", { class: "actions" },
@@ -1100,10 +1117,13 @@ function issueEl(issue) {
     e.preventDefault();
     addUploadedShots(issue, images, "pasted");
   });
+  const page = session.project && session.project.pages
+    ? session.project.pages.find((item) => item.id === issue.pageId) : null;
   details.append(el("summary", {},
     el("span", { class: "sc-id", text: issueTitle(issue) }),
     el("span", { class: "badge neutral", text: issue.sc ? `SC ${issue.sc}` : "No criterion" }),
-    el("span", { class: "badge neutral", text: getTemplate(issue.templateId).name })));
+    el("span", { class: "badge neutral", text: getTemplate(issue.templateId).name }),
+    el("span", { class: "badge neutral", text: page ? (page.title || page.url) : "Unassigned page" })));
   const body = el("div", { class: "detail-body" });
   const linkedSummary = linkedFindingSummary(issue);
   if (linkedSummary) body.append(el("p", { class: "muted", text: linkedSummary }));
@@ -1120,11 +1140,32 @@ function rerenderIssue(issue, focusSelector) {
   if (focusSelector) { const t = fresh.querySelector(focusSelector); if (t) t.focus(); }
 }
 
+function renderIssuesPageFilter() {
+  const select = $("#issues-page-filter");
+  if (!select) return;
+  const previous = select.value || "all";
+  select.replaceChildren(el("option", { value: "all", text: "All project pages" }));
+  (session.project && session.project.pages || []).forEach((page) => {
+    select.append(el("option", { value: page.id, text: page.title || page.url }));
+  });
+  select.value = previous === "all" || (session.project.pages || []).some((page) => page.id === previous) ? previous : "all";
+}
+
 function renderIssues() {
   const list = $("#issues-list");
+  if (!list) return;
+  renderIssuesPageFilter();
   list.replaceChildren();
-  if (!session.issues.length) list.append(el("p", { class: "empty", text: "No issues yet. Create one from a scan result, or select New issue." }));
-  session.issues.forEach((issue) => list.append(issueEl(issue)));
+  const filter = $("#issues-page-filter") ? $("#issues-page-filter").value : "all";
+  const issues = (session.issues || []).filter((issue) => filter === "all" || issue.pageId === filter);
+  const summary = $("#issues-page-summary");
+  if (summary) summary.textContent = filter === "all"
+    ? `Showing ${issues.length} issue(s) across all project pages.`
+    : `Showing ${issues.length} issue(s) for the selected page.`;
+  if (!issues.length) list.append(el("p", { class: "empty", text: session.issues.length
+    ? "No issues are associated with this page. Choose another page or show all project pages."
+    : "No issues yet. Create one from a scan result, or select New issue." }));
+  issues.forEach((issue) => list.append(issueEl(issue)));
 }
 
 /* ---------- settings tab ---------- */
@@ -1442,6 +1483,7 @@ function scanCsvRows() {
 
 function initIssuesUI() {
   $("#btn-new-issue").addEventListener("click", createManualIssue);
+  $("#issues-page-filter").addEventListener("change", renderIssues);
   bindAnnotator();
   renderContextBox();
   renderIssues();
