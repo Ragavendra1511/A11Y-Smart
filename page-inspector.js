@@ -32,6 +32,9 @@
   let hoverTooltipEl = null;
   let hoverRaf = null;
   let lastMouseEvent = null;
+  let contrastFocusTarget = null;
+  let contrastFocusActive = false;
+  let contrastPointerActive = false;
   let snapshotRefreshTimer = null;
   let hoverListenersBound = false;
   let apgBound = false;
@@ -272,7 +275,7 @@
         font: 12px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         box-shadow: 0 6px 20px rgba(0,0,0,0.45);
         max-width: 310px;
-        white-space: nowrap;
+        white-space: normal;
       }
       .ct-row { display: flex; align-items: center; gap: 6px; margin: 2px 0; flex-wrap: wrap; }
       .ct-pill { display: inline-block; font: 700 11px/1.2 system-ui, sans-serif; padding: 2px 6px; border-radius: 3px; color: #fff; }
@@ -1408,7 +1411,9 @@
   function updateHoverTooltip() {
     if (!activeChecks.includes("gradientContrast") || !lastMouseEvent || !shadowRoot) return;
     const { clientX: x, clientY: y } = lastMouseEvent;
-    const target = findHoveredTextTarget(x, y);
+    const target = contrastFocusActive && contrastFocusTarget && document.activeElement === contrastFocusTarget
+      ? contrastFocusTarget
+      : findHoveredTextTarget(x, y);
     if (!target) {
       liveHoverTarget = null;
       liveHoverCanvas = null;
@@ -1443,9 +1448,12 @@
     if (!hoverTooltipEl) {
       hoverTooltipEl = document.createElement("div");
       hoverTooltipEl.className = "contrast-tooltip";
+      hoverTooltipEl.setAttribute("role", "status");
+      hoverTooltipEl.setAttribute("aria-atomic", "true");
       shadowRoot.appendChild(hoverTooltipEl);
     }
 
+    hoverTooltipEl.setAttribute("aria-live", contrastFocusActive ? "polite" : "off");
     const st = getComputedStyle(target);
     const fs = parseFloat(st.fontSize || "16") || 16;
     const fw = parseInt(st.fontWeight || "400", 10) || 400;
@@ -1482,11 +1490,13 @@
       const light = byLum[byLum.length - 1];
       const ratio = Math.round(contrastRatioRgb(dark, light) * 100) / 100;
       const pass = ratio >= threshold;
+      const aaaThreshold = isLarge ? 4.5 : 7.0;
+      const aaaPass = ratio >= aaaThreshold;
       hoverTooltipEl.innerHTML =
-        `<div class="ct-row"><span class="ct-pill ${pass ? "ct-pass" : "ct-info"}">Gradient text · ${ratio}:1</span></div>` +
+        `<div class="ct-row"><span class="ct-pill ${pass ? "ct-pass" : "ct-info"}">AA ${pass ? "Pass" : "Review"}</span><span class="ct-pill ${aaaPass ? "ct-pass" : "ct-info"}">AAA ${aaaPass ? "Pass" : "Not met"}</span><strong>${ratio}:1 sample</strong></div>` +
         `<div class="ct-row"><span class="ct-swatch" style="background:${hexFromRgb(dark.r, dark.g, dark.b)}"></span><span>${hexFromRgb(dark.r, dark.g, dark.b)}</span>` +
         `<span class="ct-swatch" style="background:${hexFromRgb(light.r, light.g, light.b)}"></span><span>${hexFromRgb(light.r, light.g, light.b)}</span></div>` +
-        `<div class="ct-muted">${fsRound}px · weight ${fw} · ${isLarge ? "Large (≥3:1)" : "Normal (≥4.5:1)"}</div>`;
+        `<div class="ct-muted">${fsRound}px · weight ${fw} · sampled gradient colours; verify rendered text and background manually.</div>`;
       positionHoverTooltip(x, y);
       return;
     }
@@ -1503,26 +1513,60 @@
     const medR = Math.round(med.ratio * 100) / 100;
     const maxR = Math.round(hi.ratio * 100) / 100;
     const pass = minR >= threshold;
+    const aaaThreshold = isLarge ? 4.5 : 7.0;
+    const aaaPass = minR >= aaaThreshold;
     const fgHex = hexFromRgb(fg.r, fg.g, fg.b);
     const bgHex = hexFromRgb(med.bg.r, med.bg.g, med.bg.b);
     const ratioText = Math.abs(maxR - minR) >= 0.4 ? `${medR}:1 (${minR}–${maxR})` : `${medR}:1`;
     const stateTag = useLive ? ` <span class="ct-muted">(:hover)</span>` : "";
 
     hoverTooltipEl.innerHTML =
-      `<div class="ct-row"><span class="ct-pill ${pass ? "ct-pass" : "ct-fail"}">${pass ? "AA Pass" : "AA Fail"}</span><strong>${ratioText}</strong>${stateTag}</div>` +
+      `<div class="ct-row"><span class="ct-pill ${pass ? "ct-pass" : "ct-fail"}">AA ${pass ? "Pass" : "Fail"}</span><span class="ct-pill ${aaaPass ? "ct-pass" : "ct-info"}">AAA ${aaaPass ? "Pass" : "Not met"}</span><strong>${ratioText}</strong>${stateTag}</div>` +
       `<div class="ct-row"><span class="ct-swatch" style="background:${fgHex}"></span><span>FG ${fgHex}</span>` +
       `<span class="ct-swatch" style="background:${bgHex}"></span><span>BG ${bgHex}</span></div>` +
-      `<div class="ct-muted">${fsRound}px · weight ${fw} · ${isLarge ? "Large text (≥3:1)" : "Normal text (≥4.5:1)"}</div>`;
+      `<div class="ct-muted">${fsRound}px · weight ${fw} · AA ${threshold}:1 · AAA ${aaaThreshold}:1 · text only</div>`;
     positionHoverTooltip(x, y);
   }
 
   function onHoverMouseMove(e) {
+    contrastPointerActive = true;
+    contrastFocusActive = false;
+    contrastFocusTarget = null;
     lastMouseEvent = { clientX: e.clientX, clientY: e.clientY };
     if (hoverRaf) return;
     hoverRaf = requestAnimationFrame(() => {
       hoverRaf = null;
       updateHoverTooltip();
     });
+  }
+
+  function onContrastFocusIn(e) {
+    const target = e.target;
+    if (!target || isOurNode(target) || !target.getBoundingClientRect) return;
+    const tag = target.tagName && target.tagName.toLowerCase();
+    const hasDirectText = Array.from(target.childNodes || []).some((n) => n.nodeType === 3 && n.nodeValue && n.nodeValue.trim());
+    if (!["input", "textarea", "select", "button", "a"].includes(tag) && !hasDirectText) return;
+    const rect = target.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    contrastPointerActive = false;
+    contrastFocusActive = true;
+    contrastFocusTarget = target;
+    lastMouseEvent = { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };
+    if (hoverRaf) cancelAnimationFrame(hoverRaf);
+    hoverRaf = requestAnimationFrame(() => { hoverRaf = null; updateHoverTooltip(); });
+  }
+
+  function onContrastFocusOut(e) {
+    if (e.target !== contrastFocusTarget) return;
+    contrastFocusTarget = null;
+    contrastFocusActive = false;
+    if (!contrastPointerActive) {
+      lastMouseEvent = null;
+    contrastFocusTarget = null;
+    contrastFocusActive = false;
+    contrastPointerActive = false;
+      hideHoverTooltip();
+    }
   }
 
   function requestFreshSnapshot() {
@@ -1547,6 +1591,8 @@
     if (hoverListenersBound) return;
     hoverListenersBound = true;
     document.addEventListener("mousemove", onHoverMouseMove, true);
+    document.addEventListener("focusin", onContrastFocusIn, true);
+    document.addEventListener("focusout", onContrastFocusOut, true);
     document.addEventListener("mouseleave", hideHoverTooltip, true);
     window.addEventListener("scroll", requestFreshSnapshot, { passive: true, capture: true });
     window.addEventListener("resize", requestFreshSnapshot, { passive: true });
@@ -1558,6 +1604,8 @@
     if (!hoverListenersBound) return;
     hoverListenersBound = false;
     document.removeEventListener("mousemove", onHoverMouseMove, true);
+    document.removeEventListener("focusin", onContrastFocusIn, true);
+    document.removeEventListener("focusout", onContrastFocusOut, true);
     document.removeEventListener("mouseleave", hideHoverTooltip, true);
     window.removeEventListener("scroll", requestFreshSnapshot, true);
     window.removeEventListener("resize", requestFreshSnapshot);
