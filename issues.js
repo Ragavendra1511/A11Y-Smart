@@ -957,17 +957,38 @@ function buildIssueBody(issue) {
   out.push(el("h4", { text: "Screenshots" }));
   if (!issue.shots.length) out.push(el("p", { class: "muted", text: "No screenshots yet." }));
   else {
-    out.push(el("ul", { class: "evidence-list" }, issue.shots.map((s, i) => el("li", { "data-shot": s.id },
-      el("img", { src: s.annotated || s.src, alt: `Annotated screenshot ${i + 1} of ${s.title || s.url || s.fileName || "the page"}` }),
-      el("div", { class: "actions" },
-        el("button", { type: "button", text: "Edit annotations", "aria-label": `Edit annotations on screenshot ${i + 1}`, onclick: () => openAnnotator(issue, s) }),
-        el("button", { type: "button", text: "Copy image", "aria-label": `Copy screenshot ${i + 1} to the clipboard`, onclick: () => copyImage(s.annotated || s.src) }),
-        el("button", { type: "button", text: "Download", "aria-label": `Download screenshot ${i + 1}`, onclick: () => {
-          const issueNum = Math.max(1, state.issues.indexOf(issue) + 1);
-          const name = issue.shots.length > 1 ? `issue-${issueNum}-${i + 1}.jpg` : `issue-${issueNum}.jpg`;
-          downloadImage(name, s.annotated || s.src);
-        } }),
-        el("button", { type: "button", text: "Remove", "aria-label": `Remove screenshot ${i + 1}`, onclick: () => { issue.shots.splice(i, 1); queueSave(); rerenderIssue(issue, null); announce("Screenshot removed."); } }))))));
+    out.push(el("ul", { class: "evidence-list" }, issue.shots.map((s, i) => {
+      const descriptionId = `shot-description-${issue.id}-${i}`;
+      const fallbackAlt = `Screenshot ${i + 1} of ${s.title || s.url || s.fileName || "the page"}`;
+      const shotImage = el("img", { src: s.annotated || s.src, alt: String(s.description || "").trim() || fallbackAlt });
+      const description = el("textarea", {
+        id: descriptionId,
+        rows: "2",
+        "aria-label": `Evidence description for screenshot ${i + 1}`,
+        placeholder: "Describe what this screenshot demonstrates (optional)"
+      });
+      description.value = s.description || "";
+      description.addEventListener("input", () => {
+        s.description = description.value;
+        shotImage.alt = description.value.trim() || fallbackAlt;
+        queueSave();
+      });
+      return el("li", { "data-shot": s.id },
+        shotImage,
+        el("div", { class: "field" },
+          el("label", { for: descriptionId, text: "Evidence description" }),
+          description,
+          el("span", { class: "muted", text: "This description is included as a caption in the exported HTML report." })),
+        el("div", { class: "actions" },
+          el("button", { type: "button", text: "Edit annotations", "aria-label": `Edit annotations on screenshot ${i + 1}`, onclick: () => openAnnotator(issue, s) }),
+          el("button", { type: "button", text: "Copy image", "aria-label": `Copy screenshot ${i + 1} to the clipboard`, onclick: () => copyImage(s.annotated || s.src) }),
+          el("button", { type: "button", text: "Download", "aria-label": `Download screenshot ${i + 1}`, onclick: () => {
+            const issueNum = Math.max(1, state.issues.indexOf(issue) + 1);
+            const name = issue.shots.length > 1 ? `issue-${issueNum}-${i + 1}.jpg` : `issue-${issueNum}.jpg`;
+            downloadImage(name, s.annotated || s.src);
+          } }),
+          el("button", { type: "button", text: "Remove", "aria-label": `Remove screenshot ${i + 1}`, onclick: () => { issue.shots.splice(i, 1); queueSave(); rerenderIssue(issue, null); announce("Screenshot removed."); } })));
+    })));
   }
   const fileIn = el("input", { type: "file", id: `file-${id}`, accept: "image/*", multiple: true, hidden: true });
   fileIn.addEventListener("change", async () => {
