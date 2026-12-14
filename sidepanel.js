@@ -290,58 +290,112 @@ async function runScan() {
   const btn = $("#btn-scan");
   btn.setAttribute("aria-disabled", "true");
   btn.textContent = "Scanning…";
-  announce("Scanning the page. This can take a few seconds.");
+  announce("Scanning the page and its accessible frames. This can take a few seconds.");
   const pausedInspect = typeof getActiveInspectChecks === "function" ? getActiveInspectChecks() : [];
   try {
-    if (pausedInspect.length) {
-      await syncInspectChecksOnPage([], tab);
-    }
-    const [{ result: hasAxe }] = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: () => typeof window.axe !== "undefined"
-    });
-    if (!hasAxe) {
-      try {
-        await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ["lib/axe.min.js"] });
-      } catch (frameErr) {
-        await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["lib/axe.min.js"] });
-      }
-    }
+    if (pausedInspect.length) await syncInspectChecksOnPage([], tab);
+
     const tags = WCAG_TAGS.slice();
     const bestPractice = $("#opt-best").checked;
     const customChecks = $("#opt-custom-rules") && $("#opt-custom-rules").checked;
     if (bestPractice) tags.push("best-practice");
-    const [{ result }] = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: pageRunAxe,
-      args: [tags]
-    });
-    if (!result || !result.ok) throw new Error((result && result.error) || "The scan returned no result.");
+    const userRules = (typeof settings !== "undefined" && settings && Array.isArray(settings.customRules))
+      ? settings.customRules.filter((r) => r.enabled !== false)
+      : [];
 
-    let violations = result.violations.slice();
-    let incomplete = result.incomplete.slice();
-    if (customChecks) {
-      const [{ result: hasCustom }] = await chrome.scripting.executeScript({
-        target: { tabId: tab.id },
-        func: () => typeof window.__a11ySmartCustomRules !== "undefined"
+    // Enumerate frames explicitly so each finding retains the frameId needed for
+    // subsequent highlight/selection operations. Failed frame injections are isolated.
+    const frameInfos = await chrome.webNavigation.getAllFrames({ tabId: tab.id });
+    const frames = (frameInfos && frameInfos.length ? frameInfos : [{ frameId: 0, url: tab.url, parentFrameId: -1 }])
+      .slice().sort((a, b) => a.frameId === 0 ? -1 : b.frameId === 0 ? 1 : a.frameId - b.frameId);
+
+    const violationMap = new Map();
+    const incompleteMap = new Map();
+    const frameErrors = [];
+    let topResult = null;
+    let axeVersion = null;
+    let framesScanned = 0;
+
+    const mergeRules = (map, rules, frameId, frameUrl) => {
+      (rules || []).forEach((rule) => {
+        const nodes = (rule.nodes || []).map((node) => Object.assign({}, node, {
+          frameId,
+          frameUrl
+        }));
+        const existing = map.get(rule.id);
+        if (existing) {
+          existing.nodes.push(...nodes);
+          existing.nodeCount = (existing.nodeCount || 0) + (rule.nodeCount || nodes.length);
+        } else {
+          map.set(rule.id, Object.assign({}, rule, { nodes, nodeCount: rule.nodeCount || nodes.length }));
+        }
       });
-      if (!hasCustom) {
-        await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["custom-rules.js"] });
-      }
-      const userRules = (typeof settings !== "undefined" && settings && Array.isArray(settings.customRules))
-        ? settings.customRules.filter((r) => r.enabled !== false)
-        : [];
-      const [{ result: customRes }] = await chrome.scripting.executeScript({
-        target: { tabId: tab.id },
-        func: (opts) => window.__a11ySmartCustomRules.run(opts),
-        args: [{ axeViolations: violations, axeIncomplete: incomplete, bestPractice, userRules }]
-      });
-      if (customRes) {
-        violations = violations.concat(customRes.violations || []);
-        incomplete = incomplete.concat(customRes.incomplete || []);
+    };
+
+    for (const frame of frames) {
+      const frameTarget = { tabId: tab.id, frameIds: [frame.frameId] };
+      try {
+        const [{ result: hasAxe }] = await chrome.scripting.executeScript({
+          target: frameTarget,
+          func: () => typeof window.axe !== "undefined"
+        });
+        if (!hasAxe) {
+          await chrome.scripting.executeScript({
+            target: frameTarget,
+            files: ["lib/axe.min.js"]
+          });
+        }
+
+        const [{ result }] = await chrome.scripting.executeScript({
+          target: frameTarget,
+          func: pageRunAxe,
+          args: [tags]
+        });
+        if (!result || !result.ok) throw new Error((result && result.error) || "axe-core returned no result.");
+        if (frame.frameId === 0) {
+          topResult = result;
+          axeVersion = result.version;
+        }
+        framesScanned++;
+
+        mergeRules(violationMap, result.violations, frame.frameId, result.url || frame.url);
+        mergeRules(incompleteMap, result.incomplete, frame.frameId, result.url || frame.url);
+
+        if (customChecks) {
+          const [{ result: hasCustom }] = await chrome.scripting.executeScript({
+            target: frameTarget,
+            func: () => typeof window.__a11ySmartCustomRules !== "undefined"
+          });
+          if (!hasCustom) {
+            await chrome.scripting.executeScript({ target: frameTarget, files: ["custom-rules.js"] });
+          }
+          const [{ result: customRes }] = await chrome.scripting.executeScript({
+            target: frameTarget,
+            func: (opts) => window.__a11ySmartCustomRules.run(opts),
+            args: [{
+              axeViolations: result.violations,
+              axeIncomplete: result.incomplete,
+              bestPractice,
+              userRules
+            }]
+          });
+          if (customRes) {
+            mergeRules(violationMap, customRes.violations, frame.frameId, result.url || frame.url);
+            mergeRules(incompleteMap, customRes.incomplete, frame.frameId, result.url || frame.url);
+          }
+        }
+      } catch (frameErr) {
+        frameErrors.push({ frameId: frame.frameId, url: frame.url || "", error: String(frameErr && frameErr.message || frameErr) });
       }
     }
 
+    if (!topResult) {
+      const topError = frameErrors.find((item) => item.frameId === 0);
+      throw new Error(topError ? "The main document could not be scanned: " + topError.error : "The main document did not return a scan result.");
+    }
+
+    const violations = Array.from(violationMap.values());
+    const incomplete = Array.from(incompleteMap.values());
     let screenshot = null;
     if ($("#opt-shot").checked) {
       try {
@@ -353,13 +407,16 @@ async function runScan() {
     }
 
     const scan = {
-      url: result.url,
-      title: result.title,
+      url: topResult.url,
+      title: topResult.title,
       time: new Date().toISOString(),
-      axeVersion: result.version,
+      axeVersion,
       bestPractice,
       customChecks: !!customChecks,
       screenshot,
+      framesScanned,
+      framesSkipped: frameErrors.length,
+      frameErrors,
       violations,
       incomplete
     };
@@ -370,7 +427,8 @@ async function runScan() {
     renderScanResults();
     renderChecklist();
     const elements = scan.violations.reduce((n, v) => n + v.nodeCount, 0);
-    announce(`Scan complete: ${scan.violations.length} failing rules on ${elements} elements, ${scan.incomplete.length} rules need review.`);
+    const skippedNote = frameErrors.length ? `, ${frameErrors.length} frame(s) could not be inspected` : "";
+    announce(`Scan complete: ${scan.violations.length} failing rules on ${elements} elements across ${framesScanned} frame(s)${skippedNote}; ${scan.incomplete.length} rules need review.`);
     $("#scan-results h3").focus();
   } catch (err) {
     let msg = err && err.message ? err.message : String(err);
@@ -388,32 +446,36 @@ async function runScan() {
   }
 }
 
-async function highlight(target) {
+async function highlight(nodeOrTarget) {
   const tab = await getActiveTab();
   if (!tab) return;
+  const node = Array.isArray(nodeOrTarget) ? { target: nodeOrTarget, frameId: 0 } : (nodeOrTarget || {});
+  const target = node.target;
+  const frameId = Number.isInteger(node.frameId) ? node.frameId : 0;
   if (!Array.isArray(target) || target.length !== 1 || typeof target[0] !== "string") {
-    announce("This element is inside an iframe or shadow DOM and can't be highlighted yet.");
+    announce("This element uses a complex axe selector (for example, a shadow-DOM path) and cannot be highlighted by the current selector highlighter.");
     return;
   }
+  const frameTarget = { tabId: tab.id, frameIds: [frameId] };
   try {
-    let [{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: pageHighlight, args: [target[0], true] });
+    let [{ result }] = await chrome.scripting.executeScript({
+      target: frameTarget, func: pageHighlight, args: [target[0], true]
+    });
     if (result && result.ok && result.triggerClicked && result.hidden) {
       await sleep(180);
-      ([{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: pageHighlight, args: [target[0], false] }));
+      ([{ result }] = await chrome.scripting.executeScript({
+        target: frameTarget, func: pageHighlight, args: [target[0], false]
+      }));
     }
     if (!result || !result.ok) {
-      announce("Element not found. The page may have changed since the scan.");
+      announce("Element not found in the selected frame. The page may have changed since the scan.");
     } else if (result.hidden) {
-      announce("Element is currently hidden (for example inside a closed menu or dialog). Open it on the page, then click Highlight or Refresh checks.");
-    } else if (result.triggerClicked) {
-      announce("Opened container and highlighted element on the page.");
-    } else if (result.openedDetails) {
-      announce("Expanded <details> and highlighted element on the page.");
+      announce("Element is currently hidden. Open its menu or dialog, then try highlighting again.");
     } else {
-      announce("Element highlighted on the page.");
+      announce(`Element highlighted in frame ${frameId}.`);
     }
   } catch (err) {
-    announce("Could not highlight the element: " + err.message);
+    announce("Could not highlight the element in this frame: " + err.message);
   }
 }
 
@@ -421,7 +483,7 @@ async function clearHighlight() {
   const tab = await getActiveTab();
   if (!tab || !isScannable(tab.url)) return;
   try {
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: pageClearHighlight });
+    await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: pageClearHighlight });
     announce("Highlight cleared.");
   } catch (err) {
     announce("Could not clear the highlight.");
@@ -441,6 +503,10 @@ function renderNodeShot(box, n, v) {
 }
 
 async function captureElementShot(n, v, box) {
+  if (n && Number.isInteger(n.frameId) && n.frameId !== 0) {
+    announce("Iframe element screenshots are not yet supported. Highlight the element in its frame and capture the visible tab manually for now.");
+    return;
+  }
   const tab = await getActiveTab();
   if (!tab || !isScannable(tab.url)) { announce("Open the scanned page in the tab first."); return; }
   if (!Array.isArray(n.target) || n.target.length !== 1 || typeof n.target[0] !== "string") {
@@ -488,15 +554,22 @@ async function captureElementShot(n, v, box) {
   }
 }
 
-function inspectInElements(target) {
+function inspectInElements(nodeOrTarget) {
   if (!IN_DEVTOOLS) return;
+  const node = Array.isArray(nodeOrTarget) ? { target: nodeOrTarget, frameId: 0 } : (nodeOrTarget || {});
+  const target = node.target;
   if (!Array.isArray(target) || target.length !== 1 || typeof target[0] !== "string") {
-    announce("This element is inside an iframe or shadow DOM and can't be selected here yet.");
+    announce("This element uses a complex selector and cannot be selected in the Elements panel.");
     return;
   }
-  chrome.devtools.inspectedWindow.eval(`inspect(document.querySelector(${JSON.stringify(target[0])}))`, (res, err) => {
-    announce(err && err.isException ? "Could not select the element in the Elements panel." : "Element selected in the Elements panel.");
-  });
+  const options = node.frameId && node.frameUrl ? { frameURL: node.frameUrl } : {};
+  chrome.devtools.inspectedWindow.eval(
+    `inspect(document.querySelector(${JSON.stringify(target[0])}))`,
+    options,
+    (res, err) => {
+      announce(err && err.isException ? "Could not select the element in the Elements panel." : "Element selected in the Elements panel.");
+    }
+  );
 }
 
 function selectorText(target) {
@@ -607,12 +680,12 @@ function ruleItem(v, scan, kind) {
 
     list.append(el("li", { class: "node" },
       el("div", { class: "triage" }, el("label", { for: tid, text: `Triage element ${i + 1}` }), select, reason),
-      el("p", {}, el("code", { text: selectorText(n.target) })),
+      el("p", {}, el("code", { text: selectorText(n.target) }), n.frameId ? el("span", { class: "muted", text: ` · iframe frame ${n.frameId}: ${n.frameUrl || "URL unavailable"}` }) : null),
       el("pre", { text: n.html }),
       n.summary ? el("pre", { text: n.summary }) : null,
       contrastBox,
       el("div", { class: "actions" },
-        el("button", { type: "button", text: "Highlight on page", "aria-label": `Highlight ${label}`, onclick: () => highlight(n.target) }),
+        el("button", { type: "button", text: "Highlight on page", "aria-label": `Highlight ${label}`, onclick: () => highlight(n) }),
         isContrastReview && Array.isArray(n.target) && n.target.length === 1 ? el("button", {
           type: "button",
           text: "Check pixel contrast",
@@ -634,7 +707,7 @@ function ruleItem(v, scan, kind) {
           }
         }) : null,
         el("button", { type: "button", text: "Capture screenshot with element boxed", "aria-label": `Capture a full-view screenshot with ${label} boxed`, onclick: () => captureElementShot(n, v, shotBox) }),
-        IN_DEVTOOLS ? el("button", { type: "button", text: "Show in Elements panel", "aria-label": `Show ${label} in the Elements panel`, onclick: () => inspectInElements(n.target) }) : null
+        IN_DEVTOOLS ? el("button", { type: "button", text: "Show in Elements panel", "aria-label": `Show ${label} in the Elements panel`, onclick: () => inspectInElements(n) }) : null
       ),
       shotBox
     ));
@@ -678,7 +751,7 @@ function renderScanResults(focusKey) {
   box.append(el("h3", { tabindex: "-1", text: "Scan results" }));
   box.append(el("p", {},
     `Scanned ${fmtTime(scan.time)} with axe-core ${scan.axeVersion}${scan.customChecks ? " + A11y SMART custom checks" : ""}. `,
-    `${scan.violations.length} failing rules on ${elements} elements. ${scan.incomplete.length} rules need manual review.`));
+    `${scan.violations.length} failing rules on ${elements} elements across ${scan.framesScanned || 1} frame(s). ${scan.framesSkipped || 0} frame(s) could not be inspected. ${scan.incomplete.length} rules need manual review.`));
 
   if (scan.screenshot) {
     const shot = el("details", {}, el("summary", { text: "Page screenshot taken at scan time" }),

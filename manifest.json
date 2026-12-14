@@ -10,7 +10,8 @@
     "storage",
     "unlimitedStorage",
     "clipboardWrite",
-    "downloads"
+    "downloads",
+    "webNavigation"
   ],
   "host_permissions": [
     "<all_urls>"
