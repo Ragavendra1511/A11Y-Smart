@@ -298,6 +298,12 @@ function getChecklistPage() {
       renderProjectPages();
     }
   }
+  if (page && session.project.selectedPageId !== page.id) {
+    session.project.selectedPageId = page.id;
+    session.project.updatedAt = new Date().toISOString();
+    queueSave();
+    renderProjectPages();
+  }
   return page || null;
 }
 
@@ -359,6 +365,7 @@ async function refreshPageInfo() {
     renderProjectPages();
     renderChecklist();
     renderScanResults();
+    renderReport();
     if (typeof getActiveInspectChecks === "function" && getActiveInspectChecks().length) {
       applyInspectChecks(true);
     }
@@ -1084,6 +1091,7 @@ function setResult(c, value, detailsEl) {
 
 function criterionEl(c) {
   const r = getResult(c.id);
+  const pageScopeAvailable = !!getChecklistPage();
   const details = el("details", { "data-sc": c.id });
   if (openIds.has(c.id)) details.open = true;
   details.addEventListener("toggle", () => {
@@ -1119,7 +1127,7 @@ function criterionEl(c) {
   const radios = el("div", { class: "radios" });
   for (const value of RESULT_ORDER) {
     const id = `r-${c.id}-${value}`;
-    const input = el("input", { type: "radio", name: "res-" + c.id, id, value });
+    const input = el("input", { type: "radio", name: "res-" + c.id, id, value, disabled: !pageScopeAvailable });
     input.checked = r.result === value;
     input.addEventListener("change", () => setResult(c, value, details));
     radios.append(el("label", { for: id }, input, RESULT_LABELS[value]));
@@ -1128,7 +1136,7 @@ function criterionEl(c) {
   body.append(fieldset);
 
   const noteId = "n-" + c.id;
-  const notes = el("textarea", { id: noteId, rows: "3" });
+  const notes = el("textarea", { id: noteId, rows: "3", disabled: !pageScopeAvailable });
   notes.value = r.notes || "";
   notes.addEventListener("input", () => { ensureResult(c.id).notes = notes.value; queueSave(); });
   body.append(el("div", { class: "field" }, el("label", { for: noteId, text: `Notes for ${c.id}` }), notes));
@@ -1137,7 +1145,7 @@ function criterionEl(c) {
   renderEvidence(c, evidenceBox);
   body.append(el("h4", { text: "Evidence" }), evidenceBox);
   body.append(el("div", { class: "actions" },
-    el("button", { type: "button", text: "Capture screenshot", "aria-label": `Capture screenshot of the current page for ${c.id}`, onclick: () => captureEvidence(c, evidenceBox) }),
+    el("button", { type: "button", text: "Capture screenshot", disabled: !pageScopeAvailable, "aria-label": `Capture screenshot of the current page for ${c.id}`, onclick: () => captureEvidence(c, evidenceBox) }),
     el("button", { type: "button", text: "Copy defect text", "aria-label": `Copy defect text for ${c.id}`, onclick: () => copyDefect(c) })
   ));
 
