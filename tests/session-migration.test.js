@@ -116,6 +116,26 @@ test("retains non-scan findings already stored in the session", () => {
   assert.equal(normalized.findings.length, 4);
 });
 
+test("summarizes canonical findings by source and assessment status", () => {
+  const { api } = loadMigration();
+  const session = api.normalizeSession(legacySession());
+  session.findings.push(
+    { source: { module: "inspect" }, assessment: { status: "confirmed" } },
+    { source: { module: "guided" }, assessment: { status: "confirmed" } },
+    { source: { module: "manual" }, assessment: { status: "resolved" } }
+  );
+  const summary = api.getFindingSummary(session);
+  assert.equal(summary.total, 6);
+  assert.equal(summary.bySource.axe, 2);
+  assert.equal(summary.bySource.inspect, 1);
+  assert.equal(summary.bySource.guided, 1);
+  assert.equal(summary.bySource.manual, 1);
+  assert.equal(summary.byStatus.confirmed, 3);
+  assert.equal(summary.byStatus.open, 1);
+  assert.equal(summary.byStatus["needs-review"], 1);
+  assert.equal(summary.byStatus.resolved, 1);
+});
+
 test("normalization safely handles a missing or malformed session", () => {
   const { api } = loadMigration();
   const normalized = api.normalizeSession({ scans: null, issues: {}, triage: null });
