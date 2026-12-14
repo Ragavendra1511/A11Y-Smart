@@ -158,6 +158,7 @@ Use fixture pages with known positive and negative examples.
 | ISS-012 | Create an issue from multiple valid color-contrast instances | The issue retains and displays each element's contrast failure summary, including foreground/background hex values and measured/expected contrast ratios. | High | Not Run |
 | ISS-013 | Capture screenshots for individual instances in a grouped issue | A screenshot captured using an element's 'Scroll to it and capture' action appears under that same element instance, not under another instance or only in the general screenshots section. | High | Not Run |
 | ISS-014 | Review auto-generated screenshot annotations | Automatically generated element boxes use a thin, clearly visible outline that does not obscure the element or surrounding content. | Medium | Not Run |
+| ISS-015 | Transfer scan-captured element screenshots when creating an issue from valid elements | Screenshots already captured on scan result elements are copied into the new issue and displayed under the corresponding selected element instance; screenshots for unselected elements are not transferred. | High | Not Run |
 
 ### H. AI assistant and privacy
 
