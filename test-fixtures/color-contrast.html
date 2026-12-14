@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Color contrast fixture</title><style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem}.sample{padding:1rem;margin:1rem 0;border:1px solid #777}.black{color:#000;background:#fff}.pass{color:#767676;background:#fff}.fail{color:#777;background:#fff}.large{font-size:24px;font-weight:700;color:#777;background:#fff}.control{background:#fff;color:#000;border:1px solid #aaa;padding:.6rem}.nontext{width:2rem;height:2rem;background:#aaa;border:2px solid #fff}</style></head><body>
+<h1>Color contrast examples</h1>
+<div class="sample black"><h2>Pass: black on white</h2><p>Foreground #000000; background #FFFFFF; contrast ratio 21:1.</p></div>
+<div class="sample pass"><h2>Pass: #767676 on white</h2><p>Foreground #767676; background #FFFFFF; contrast ratio approximately 4.54:1. Meets 4.5:1 for normal text.</p></div>
+<div class="sample fail"><h2>Fail: #777777 on white</h2><p>Foreground #777777; background #FFFFFF; contrast ratio approximately 4.48:1. Does not meet 4.5:1 for normal text.</p></div>
+<div class="sample"><h2>Large text sample: #777777 on white</h2><p class="large">Large bold text — approximately 4.48:1.</p><p>This is above the 3:1 large-text threshold.</p></div>
+<div class="sample"><h2>Control boundary sample</h2><button class="control">Submit</button><p>Inspect the control boundary and focus indicator separately from text contrast.</p><div class="nontext" role="img" aria-label="Gray square on white background"></div></div>
+<p>Ratios are based on the stated opaque sRGB foreground and background colors. Verify rendered styles in the browser before recording results.</p></body></html>
