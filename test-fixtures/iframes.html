@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Iframe accessibility fixture</title><style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem}iframe{display:block;width:100%;height:220px;border:2px solid #777;margin:1rem 0}</style></head><body>
+<h1>Iframe accessibility examples</h1><p>Serve this repository from localhost before opening this page so the parent and child pages share an origin.</p>
+<h2>Expected pass: titled same-origin iframe</h2><iframe title="First sample content" src="iframe-child.html"></iframe>
+<h2>Intentional failure: iframe without a title</h2><iframe src="iframe-child.html"></iframe>
+<h2>Second titled frame: duplicate title is intentional for manual review</h2><iframe title="First sample content" src="iframe-child.html"></iframe>
+<p>Cross-origin frame coverage is outside this local fixture.</p></body></html>
