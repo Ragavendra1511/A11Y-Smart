@@ -110,6 +110,68 @@
     return output;
   }
 
+  function upsertFinding(finding, identity) {
+    if (!finding) return null;
+    const session = window.__A11Y_SMART_ACTIVE_SESSION__;
+    if (!session || !Array.isArray(session.findings)) return null;
+
+    finding.id = stableId(identity);
+    const index = session.findings.findIndex((item) => item && item.id === finding.id);
+    if (index >= 0) {
+      const previous = session.findings[index];
+      if (previous.assessment) finding.assessment = Object.assign({}, finding.assessment, previous.assessment);
+      if (previous.evidence) finding.evidence = Object.assign({}, finding.evidence, previous.evidence);
+      if (previous.timestamps) finding.timestamps = Object.assign({}, finding.timestamps, previous.timestamps);
+      session.findings[index] = finding;
+    } else {
+      session.findings.push(finding);
+    }
+    return finding;
+  }
+
+  function addInspectFinding(item, page) {
+    const model = MODEL();
+    if (!model) return null;
+    const value = item || {};
+    const currentPage = page || {};
+    const finding = model.fromInspect(value, currentPage);
+    const identity = ["inspect", currentPage.url || "", value.ruleId || value.checkId || "",
+      value.selector || "", value.label || "", value.detail || ""].join("|");
+    return upsertFinding(finding, identity);
+  }
+
+  function addGuidedFinding(failure, context) {
+    const model = MODEL();
+    if (!model) return null;
+    const value = failure || {};
+    const ctx = context || {};
+    const finding = model.fromGuided(value, ctx);
+    const identity = ["guided", ctx.url || "", ctx.testId || value.testId || "",
+      value.sc || "", value.selector || "", value.title || ""].join("|");
+    return upsertFinding(finding, identity);
+  }
+
+  function addManualIssueFindings(issue) {
+    const model = MODEL();
+    if (!model || !issue || !text(issue.oneLiner).trim()) return [];
+    const nodes = Array.isArray(issue.nodes) && issue.nodes.length ? issue.nodes : [null];
+    return nodes.map((node, index) => {
+      const finding = model.fromManual({
+        oneLiner: issue.oneLiner,
+        url: issue.url || "",
+        pageTitle: issue.pageTitle || "",
+        sc: issue.sc || "",
+        ruleId: "manual-issue",
+        status: "confirmed",
+        selector: node ? selectorText(node.target) : "",
+        html: node && node.html || "",
+        summary: node && node.summary || issue.oneLiner
+      });
+      const identity = ["manual", issue.id || "", index, node ? selectorText(node.target) : ""].join("|");
+      return upsertFinding(finding, identity);
+    }).filter(Boolean);
+  }
+
   function normalizeSession(input) {
     const session = input && typeof input === "object" ? input : {};
     session.scans = Array.isArray(session.scans) ? session.scans : [];
@@ -134,6 +196,10 @@
   window.A11ySmartSessionMigration = Object.freeze({
     schemaVersion: SESSION_SCHEMA_VERSION,
     normalizeSession,
-    findingsFromScans
+    findingsFromScans,
+    addInspectFinding,
+    addGuidedFinding,
+    addManualIssueFindings,
+    upsertFinding
   });
 })();
