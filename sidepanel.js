@@ -245,7 +245,6 @@ function renderProjectDashboard() {
   const box = $("#project-dashboard");
   if (!box || !session || !session.project) return;
   box.replaceChildren();
-  renderProjectDashboard();
   const pages = session.project.pages || [];
   const pageData = pages.map((page) => ({ page, data: projectPageDashboardData(page) }));
   const scanned = pages.filter((page) => page.lastScannedAt || page.status === "scanned").length;
@@ -311,6 +310,7 @@ function renderProjectPages() {
   const box = $("#project-pages");
   if (!box || !session || !session.project) return;
   box.replaceChildren();
+  renderProjectDashboard();
   const pages = session.project.pages || [];
   if (!pages.length) {
     box.append(el("p", { class: "empty", text: "No pages added yet. Add a URL, add the current page, or run your first scan." }));
