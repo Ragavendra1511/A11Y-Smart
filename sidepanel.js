@@ -1151,8 +1151,12 @@ function issuesReportHtml() {
   if (!session.issues.length) return "";
   const items = session.issues.map((issue, i) => {
     const text = composeIssue(issue, { redact: true }).full;
-    const shots = issue.shots.map((s, k) =>
-      `<figure><img src="${s.annotated || s.src}" alt="${escapeHtml(`Annotated screenshot ${k + 1} for issue ${i + 1}`)}"></figure>`).join("");
+    const shots = issue.shots.map((s, k) => {
+      const description = String(s.description || "").trim();
+      const alt = description || `Screenshot ${k + 1} for issue ${i + 1}`;
+      const caption = description ? `<figcaption>${escapeHtml(description)}</figcaption>` : "";
+      return `<figure><img src="${s.annotated || s.src}" alt="${escapeHtml(alt)}">${caption}</figure>`;
+    }).join("");
     return `<section class="sc"><h3>Issue ${i + 1}: ${escapeHtml(issueTitle(issue))}</h3><pre>${escapeHtml(text)}</pre>${shots}</section>`;
   }).join("");
   return `<h2>Issues</h2>${items}`;
