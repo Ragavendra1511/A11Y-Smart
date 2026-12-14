@@ -1562,9 +1562,7 @@
     contrastFocusActive = false;
     if (!contrastPointerActive) {
       lastMouseEvent = null;
-    contrastFocusTarget = null;
-    contrastFocusActive = false;
-    contrastPointerActive = false;
+      contrastPointerActive = false;
       hideHoverTooltip();
     }
   }
@@ -1619,6 +1617,9 @@
     liveHoverTarget = null;
     hoverTooltipEl = null;
     lastMouseEvent = null;
+    contrastFocusTarget = null;
+    contrastFocusActive = false;
+    contrastPointerActive = false;
   }
 
   function syncObserver() {
