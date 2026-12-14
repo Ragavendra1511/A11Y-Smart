@@ -125,8 +125,11 @@ function nodeReason(scan, v, n) { const t = session.triage[fpKey(scan, v, n)]; r
 
 function setNodeStatus(scan, v, n, status, reason) {
   const key = fpKey(scan, v, n);
-  if (status === "open") delete session.triage[key];
-  else session.triage[key] = { status, reason: reason || "" };
+  // Keep an explicit open record so normalization cannot restore a stale assessment.
+  session.triage[key] = { status, reason: reason || "" };
+  if (window.A11ySmartSessionMigration) {
+    window.A11ySmartSessionMigration.updateScanFindingAssessment(scan, v, n, status, reason || "");
+  }
   queueSave();
 }
 

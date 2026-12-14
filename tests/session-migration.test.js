@@ -233,3 +233,65 @@ test("creates one manual finding per issue element and updates them by stable is
   assert.ok(session.findings.every((f) => f.rule.title === "Updated manual issue description"));
   assert.equal(session.findings.length, 2);
 });
+
+test("synchronizes legacy triage decisions to matching canonical findings", () => {
+  const { api, window } = loadMigration();
+  const legacy = legacySession();
+  const session = api.normalizeSession(legacy);
+  window.__A11Y_SMART_ACTIVE_SESSION__ = session;
+  const scan = legacy.scans[0];
+  const rule = scan.violations[0];
+  const saveNode = rule.nodes[0];
+  const cancelNode = rule.nodes[1];
+  assert.equal(api.updateScanFindingAssessment(scan, rule, saveNode, "valid", "Verified by keyboard test"), 1);
+  const saveFinding = session.findings.find((f) => f.target.selector === "#save");
+  assert.equal(saveFinding.assessment.status, "confirmed");
+  assert.equal(saveFinding.assessment.rationale, "Verified by keyboard test");
+  assert.equal(api.updateScanFindingAssessment(scan, rule, cancelNode, "fp", "Not applicable"), 1);
+  const cancelFinding = session.findings.find((f) => f.target.selector === "#cancel");
+  assert.equal(cancelFinding.assessment.status, "false-positive");
+  assert.equal(cancelFinding.assessment.rationale, "Not applicable");
+  assert.equal(api.updateScanFindingAssessment(scan, rule, cancelNode, "open"), 1);
+  assert.equal(cancelFinding.assessment.status, "open");
+  assert.equal(cancelFinding.assessment.rationale, "Not applicable");
+});
+
+test("matches iframe context and leaves other canonical occurrences untouched", () => {
+  const { api, window } = loadMigration();
+  const legacy = legacySession();
+  const session = api.normalizeSession(legacy);
+  window.__A11Y_SMART_ACTIVE_SESSION__ = session;
+  const scan = legacy.scans[0];
+  const rule = scan.violations[0];
+  assert.equal(api.updateScanFindingAssessment(scan, rule, rule.nodes[1], "fp", "Frame review"), 1);
+  const frameFinding = session.findings.find((f) => f.target.selector === "#cancel");
+  const topFinding = session.findings.find((f) => f.target.selector === "#save");
+  assert.equal(frameFinding.assessment.status, "false-positive");
+  assert.equal(frameFinding.assessment.rationale, "Frame review");
+  assert.equal(topFinding.assessment.status, "confirmed");
+  assert.equal(api.updateScanFindingAssessment(scan, rule, { target: ["#cancel"], frameId: 0 }, "valid"), 0);
+});
+
+test("synchronizes custom-rule findings and supports explicit reset to open", () => {
+  const { api, window } = loadMigration();
+  const scan = { url: "https://example.test/custom", violations: [{ id: "custom-check", source: "custom", nodes: [{ target: ["#item"], frameId: 0 }] }] };
+  const session = api.normalizeSession({ scans: [scan], findings: [] });
+  window.__A11Y_SMART_ACTIVE_SESSION__ = session;
+  const rule = scan.violations[0];
+  const node = rule.nodes[0];
+  assert.equal(api.updateScanFindingAssessment(scan, rule, node, "valid", "Confirmed"), 1);
+  const finding = session.findings[0];
+  assert.equal(finding.source.module, "custom-rule");
+  assert.equal(finding.assessment.status, "confirmed");
+  assert.equal(api.updateScanFindingAssessment(scan, rule, node, "open", ""), 1);
+  assert.equal(finding.assessment.status, "open");
+  assert.equal(finding.assessment.rationale, "");
+});
+
+test("ignores unsupported legacy triage statuses", () => {
+  const { api, window } = loadMigration();
+  const legacy = legacySession();
+  const session = api.normalizeSession(legacy);
+  window.__A11Y_SMART_ACTIVE_SESSION__ = session;
+  assert.equal(api.updateScanFindingAssessment(legacy.scans[0], legacy.scans[0].violations[0], legacy.scans[0].violations[0].nodes[0], "unknown"), 0);
+});
