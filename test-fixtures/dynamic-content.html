@@ -4,7 +4,7 @@
 <div id="output"><p>Initial content.</p></div><p id="live" role="status" aria-live="polite">No updates yet.</p>
 <script>
 const output=document.getElementById('output');
-document.getElementById('add').addEventListener('click',()=>{if(!document.getElementById('inserted')){const section=document.createElement('section');section.id='inserted';section.innerHTML='<h2>Inserted heading</h2><button type="button">Inserted unnamed icon action <span aria-hidden="true">⚙</span></button><p>Newly inserted content for rescanning.</p>';output.appendChild(section);}});
+document.getElementById('add').addEventListener('click',()=>{if(!document.getElementById('inserted')){const section=document.createElement('section');section.id='inserted';section.innerHTML='<h2>Inserted heading</h2><button type="button"><span aria-hidden="true">⚙</span></button><p>Newly inserted content for rescanning.</p>';output.appendChild(section);}});
 document.getElementById('remove').addEventListener('click',()=>{document.getElementById('inserted')?.remove();});
 document.getElementById('status').addEventListener('click',()=>{document.getElementById('live').textContent='Content updated at '+new Date().toLocaleTimeString();});
 </script></body></html>
