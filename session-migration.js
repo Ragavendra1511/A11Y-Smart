@@ -40,6 +40,7 @@
   function statusFromLegacy(status, fallback) {
     if (status === "valid") return "confirmed";
     if (status === "fp") return "false-positive";
+    if (status === "open") return "open";
     return fallback;
   }
 
@@ -228,6 +229,40 @@
     return issue.findingIds;
   }
 
+  function updateScanFindingAssessment(scan, rule, node, legacyStatus, rationale) {
+    const session = window.__A11Y_SMART_ACTIVE_SESSION__;
+    if (!session || !Array.isArray(session.findings)) return 0;
+
+    const statusMap = { valid: "confirmed", confirmed: "confirmed", fp: "false-positive",
+      "false-positive": "false-positive", open: "open" };
+    const status = statusMap[legacyStatus];
+    if (!status) return 0;
+
+    const pageUrl = text(scan && scan.url);
+    const ruleId = text(rule && rule.id);
+    const moduleName = rule && rule.source === "custom" ? "custom-rule" : "axe";
+    const selector = selectorText(node && node.target);
+    const hasFrameId = Number.isInteger(node && node.frameId);
+    const frameUrl = text(node && node.frameUrl);
+    let updated = 0;
+
+    session.findings.forEach((finding) => {
+      if (!finding || !finding.source || finding.source.module !== moduleName || finding.source.ruleId !== ruleId) return;
+      if (!finding.page || finding.page.url !== pageUrl) return;
+      if (!finding.target || finding.target.selector !== selector) return;
+      if (hasFrameId && finding.target.frameId !== node.frameId) return;
+      if (frameUrl && text(finding.target.frameUrl) !== frameUrl) return;
+
+      finding.assessment = finding.assessment || {};
+      finding.assessment.status = status;
+      if (rationale !== undefined) finding.assessment.rationale = text(rationale);
+      if (!finding.timestamps) finding.timestamps = {};
+      finding.timestamps.updatedAt = new Date().toISOString();
+      updated++;
+    });
+    return updated;
+  }
+
   function getFindingSummary(input) {
     const findings = input && Array.isArray(input.findings) ? input.findings : [];
     const bySource = Object.create(null);
@@ -245,6 +280,7 @@
     schemaVersion: SESSION_SCHEMA_VERSION,
     normalizeSession,
     getFindingSummary,
+    updateScanFindingAssessment,
     findScanFindingIds,
     linkIssueToFindings,
     findingsFromScans,
