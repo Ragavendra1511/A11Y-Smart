@@ -1318,6 +1318,7 @@ function renderInspectResults() {
             el("strong", { text: item.label }),
             item.sc ? [" ", el("span", { class: "badge neutral", text: `SC ${item.sc}` })] : null
           ),
+          item.frameId > 0 ? el("p", { class: "muted", text: "Found in iframe (frame " + item.frameId + ")" + (item.frameUrl ? ": " + item.frameUrl : "") }) : null,
           item.detail ? el("p", { class: "muted", text: item.detail }) : null,
           imgRev ? renderAiReviewBox(imgRev, item) : null,
           item.selector ? el("p", { class: "url muted" }, el("code", { text: item.selector })) : null,
