@@ -85,7 +85,7 @@ test("keeps finding IDs stable and does not duplicate findings across repeated n
 });
 
 test("preserves finding assessment and evidence while refreshing scan-derived records", () => {
-  const migration = loadMigration();
+  const { api: migration } = loadMigration();
   const session = migration.normalizeSession(legacySession());
   const finding = session.findings.find((f) => f.target.selector === "#save");
   finding.assessment.status = "resolved";
@@ -101,7 +101,7 @@ test("preserves finding assessment and evidence while refreshing scan-derived re
 });
 
 test("uses updated legacy triage as the source of truth over a stale migrated assessment", () => {
-  const migration = loadMigration();
+  const { api: migration } = loadMigration();
   const session = migration.normalizeSession(legacySession());
   const finding = session.findings.find((f) => f.target.selector === "#save");
   finding.assessment.status = "resolved";
@@ -181,4 +181,10 @@ test("creates one manual finding per issue element and updates them by stable is
   assert.deepEqual(first.map((f) => f.id), second.map((f) => f.id));
   assert.equal(session.findings.length, 2);
   assert.ok(session.findings.every((f) => f.source.module === "manual"));
+
+  issue.oneLiner = "Updated manual issue description";
+  const updated = api.addManualIssueFindings(issue);
+  assert.deepEqual(updated.map((f) => f.id), first.map((f) => f.id));
+  assert.ok(session.findings.every((f) => f.rule.title === "Updated manual issue description"));
+  assert.equal(session.findings.length, 2);
 });
