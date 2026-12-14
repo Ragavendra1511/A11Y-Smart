@@ -1699,6 +1699,8 @@ async function init() {
   $("#btn-export-json").addEventListener("click", exportJson);
   $("#btn-export-csv").addEventListener("click", exportCsv);
   $("#btn-export-html").addEventListener("click", exportHtml);
+  $("#btn-export-project-html").addEventListener("click", exportProjectHtml);
+  $("#btn-export-project-json").addEventListener("click", exportProjectJson);
   $("#btn-reset").addEventListener("click", resetSession);
   $("#site-name").addEventListener("input", (e) => {
     session.siteName = e.target.value;
