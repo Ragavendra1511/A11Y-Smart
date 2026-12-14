@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accessible Name Inspector fixture</title>
+  <style>
+    body { max-width: 52rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; }
+    section { border: 1px solid #888; padding: 1rem; margin: 1rem 0; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Accessible Name Inspector test fixture</h1>
+    <p>Use the A11Y SMART Inspect tab, select “Pick element on page”, click each example, then analyze it.</p>
+
+    <section aria-labelledby="examples-title">
+      <h2 id="examples-title">ARIA naming examples</h2>
+      <button id="labelledby-button" aria-labelledby="button-prefix button-label">Fallback button text</button>
+      <span id="button-prefix">Open</span>
+      <span id="button-label">account settings</span>
+
+      <button id="aria-label-button" aria-label="Open preferences">Preferences</button>
+
+      <button id="broken-reference-button" aria-labelledby="missing-label-id">Broken reference</button>
+
+      <button id="empty-label-button" aria-label="">Button with empty aria-label</button>
+    </section>
+
+    <section>
+      <h2>Native HTML naming examples</h2>
+      <label for="email-field">Email address</label>
+      <input id="email-field" type="email" placeholder="name@example.com">
+
+      <label>
+        Search the site
+        <input id="search-field" type="search">
+      </label>
+
+      <img id="informative-image" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="A small blue square">
+
+      <button id="text-button"><span>Save</span> changes</button>
+    </section>
+
+    <section>
+      <h2>Description examples</h2>
+      <label for="password-field">Password</label>
+      <input id="password-field" type="password" aria-describedby="password-hint">
+      <p id="password-hint">Use at least 12 characters.</p>
+
+      <button id="missing-description" aria-describedby="missing-help">Help reference is missing</button>
+    </section>
+
+    <section>
+      <h2>Fallback and role examples</h2>
+      <button id="title-fallback" title="Export the current report"></button>
+      <div id="generic-control" role="button" tabindex="0" aria-label="Open dashboard">Generic role button</div>
+    </section>
+  </main>
+</body>
+</html>
