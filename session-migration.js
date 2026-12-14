@@ -135,8 +135,8 @@
     const value = item || {};
     const currentPage = page || {};
     const finding = model.fromInspect(value, currentPage);
-    const identity = ["inspect", currentPage.url || "", value.ruleId || value.checkId || "",
-      value.selector || "", value.label || "", value.detail || ""].join("|");
+    const identity = ["inspect", currentPage.url || "", value.ruleId || value.checkId || value.label || "",
+      value.selector || ""].join("|");
     return upsertFinding(finding, identity);
   }
 
@@ -147,7 +147,7 @@
     const ctx = context || {};
     const finding = model.fromGuided(value, ctx);
     const identity = ["guided", ctx.url || "", ctx.testId || value.testId || "",
-      value.sc || "", value.selector || "", value.title || ""].join("|");
+      value.sc || "", value.selector || ""].join("|");
     return upsertFinding(finding, identity);
   }
 
