@@ -283,6 +283,12 @@ Document the expected outcome for each fixture independently. Do not use the ext
 | PRJ-016 | Edit an issue URL to another registered page | The issue's page association and page-level counts update to the new page. | High | Not Run |
 | PRJ-017 | Load an existing session with findings and issues | Existing records are associated with matching pages by URL without losing finding links or issue data. | High | Not Run |
 | PRJ-018 | Create an issue for a URL not in the registry | The issue remains visible under All project pages and is clearly labelled Unassigned page. | Medium | Not Run |
+| PRJ-019 | Project dashboard page coverage | Registered, scanned, not-started, in-progress and failed page counts match the page registry states. | High | Not Run |
+| PRJ-020 | Project dashboard checklist progress | Reviewed/pass/fail/N/A/Can't Tell counts match page-specific checklist results; legacy session-level results are not attributed to pages. | High | Not Run |
+| PRJ-021 | Project dashboard finding summary | Total occurrences and assessment-status counts match canonical findings without treating findings as WCAG compliance verdicts. | High | Not Run |
+| PRJ-022 | Project dashboard issue association | Issue draft totals and unassigned counts match registered page associations; unassigned records remain visible. | Medium | Not Run |
+| PRJ-023 | Project dashboard page-level table | Each page displays its own scan state, finding counts, checklist progress and issue draft count. | High | Not Run |
+| PRJ-024 | Dashboard refresh after updates | Add/scan pages, update checklist results and create/edit issues; dashboard values refresh without requiring a new session. | High | Not Run |
 
 **Scope note:** This increment adds a project-level page registry only. Checklist outcomes, guided progress, issue ownership and reporting are still session-wide and are not yet page-scoped. Do not interpret the page registry as a complete multi-page audit workflow until later Phase 4 increments are implemented.
 

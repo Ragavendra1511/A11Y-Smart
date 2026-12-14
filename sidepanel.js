@@ -215,6 +215,98 @@ function upsertProjectPage(url, title) {
   return page;
 }
 
+function projectPageDashboardData(page) {
+  const pageKey = auditPageKey(page.url);
+  const findings = (session.findings || []).filter((finding) =>
+    finding && finding.page && (
+      finding.page.pageId === page.id || auditPageKey(finding.page.url) === pageKey
+    ));
+  const issues = (session.issues || []).filter((issue) =>
+    issue && (issue.pageId === page.id || auditPageKey(issue.url) === pageKey)
+  );
+  const results = page.checklistResults && typeof page.checklistResults === "object"
+    ? page.checklistResults : {};
+  const checklistCounts = { untested: 0, pass: 0, fail: 0, na: 0, cantTell: 0 };
+  checklist.criteria.forEach((criterion) => {
+    const result = results[criterion.id] && results[criterion.id].result || "untested";
+    if (Object.prototype.hasOwnProperty.call(checklistCounts, result)) checklistCounts[result]++;
+    else checklistCounts.untested++;
+  });
+  const findingCounts = Object.create(null);
+  findings.forEach((finding) => {
+    const status = finding.assessment && finding.assessment.status || "unknown";
+    findingCounts[status] = (findingCounts[status] || 0) + 1;
+  });
+  const reviewed = checklistCounts.pass + checklistCounts.fail + checklistCounts.na + checklistCounts.cantTell;
+  return { findings, issues, checklistCounts, findingCounts, reviewed };
+}
+
+function renderProjectDashboard() {
+  const box = $("#project-dashboard");
+  if (!box || !session || !session.project) return;
+  box.replaceChildren();
+  renderProjectDashboard();
+  const pages = session.project.pages || [];
+  const pageData = pages.map((page) => ({ page, data: projectPageDashboardData(page) }));
+  const scanned = pages.filter((page) => page.lastScannedAt || page.status === "scanned").length;
+  const inProgress = pages.filter((page) => page.status === "in-progress").length;
+  const failed = pages.filter((page) => page.status === "scan-failed").length;
+  const notStarted = pages.length - scanned - inProgress - failed;
+  const allFindings = session.findings || [];
+  const allIssues = session.issues || [];
+  const findingStatus = Object.create(null);
+  allFindings.forEach((finding) => {
+    const status = finding && finding.assessment && finding.assessment.status || "unknown";
+    findingStatus[status] = (findingStatus[status] || 0) + 1;
+  });
+  const assignedFindingIds = new Set(pageData.flatMap(({ data }) => data.findings.map((finding) => finding.id)));
+  const assignedIssueIds = new Set(pageData.flatMap(({ data }) => data.issues.map((issue) => issue.id)));
+  const unassignedFindings = allFindings.filter((finding) => !assignedFindingIds.has(finding.id)).length;
+  const unassignedIssues = allIssues.filter((issue) => !assignedIssueIds.has(issue.id)).length;
+  const checklistTotal = pages.length * checklist.criteria.length;
+  const checklistReviewed = pageData.reduce((sum, item) => sum + item.data.reviewed, 0);
+  const checklistTotals = { pass: 0, fail: 0, na: 0, cantTell: 0 };
+  pageData.forEach(({ data }) => {
+    ["pass", "fail", "na", "cantTell"].forEach((key) => { checklistTotals[key] += data.checklistCounts[key]; });
+  });
+
+  box.append(el("div", { class: "project-dashboard-summary" },
+    el("p", {}, el("strong", { text: "Page coverage: " }),
+      `${scanned} of ${pages.length} registered pages scanned; ${notStarted} not started, ${inProgress} in progress, ${failed} failed.`),
+    el("p", {}, el("strong", { text: "Checklist activity: " }),
+      `${checklistReviewed} of ${checklistTotal} page-criterion entries reviewed. Pass ${checklistTotals.pass}, fail ${checklistTotals.fail}, not applicable ${checklistTotals.na}, can't tell ${checklistTotals.cantTell}.`),
+    el("p", {}, el("strong", { text: "Findings: " }),
+      `${allFindings.length} recorded occurrences. Open ${findingStatus.open || 0}, confirmed ${findingStatus.confirmed || 0}, false positive ${findingStatus["false-positive"] || 0}, needs review ${findingStatus["needs-review"] || 0}, resolved ${findingStatus.resolved || 0}.`),
+    el("p", {}, el("strong", { text: "Issue drafts: " }),
+      `${allIssues.length} total; ${unassignedIssues} not associated with a registered page. ${unassignedFindings} findings are not associated with a registered page.`)
+  ));
+
+  if (!pages.length) {
+    box.append(el("p", { class: "empty", text: "Add audit pages to see project progress." }));
+    return;
+  }
+  const table = el("table", { class: "project-dashboard-table" },
+    el("caption", { text: "Progress by audit page" }),
+    el("thead", {}, el("tr", {},
+      ["Page", "Scan", "Findings", "Checklist", "Issue drafts"].map((label) => el("th", { scope: "col", text: label }))
+    )),
+    el("tbody", {}, pageData.map(({ page, data }) => {
+      const scanLabel = page.lastScannedAt || page.status === "scanned" ? "Scanned"
+        : page.status === "in-progress" ? "In progress"
+        : page.status === "scan-failed" ? "Failed" : "Not started";
+      const counts = data.findingCounts;
+      return el("tr", {},
+        el("th", { scope: "row" }, el("span", { text: page.title || page.url }), el("span", { class: "muted project-dashboard-url", text: page.url })),
+        el("td", { text: scanLabel }),
+        el("td", { text: `${data.findings.length} total (open ${counts.open || 0}, review ${counts["needs-review"] || 0})` }),
+        el("td", { text: `${data.reviewed}/${checklist.criteria.length} reviewed (pass ${data.checklistCounts.pass}, fail ${data.checklistCounts.fail})` }),
+        el("td", { text: String(data.issues.length) })
+      );
+    }))
+  );
+  box.append(table);
+}
+
 function renderProjectPages() {
   const box = $("#project-pages");
   if (!box || !session || !session.project) return;
@@ -1109,6 +1201,7 @@ function setResult(c, value, detailsEl) {
   badge.className = "badge r-" + value;
   badge.textContent = RESULT_LABELS[value];
   updateProgress();
+  renderProjectDashboard();
   announce(`${c.id} marked ${RESULT_LABELS[value]}.`);
 }
 
