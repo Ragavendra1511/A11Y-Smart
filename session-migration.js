@@ -195,8 +195,8 @@
 
   function getFindingSummary(input) {
     const findings = input && Array.isArray(input.findings) ? input.findings : [];
-    const bySource = {};
-    const byStatus = {};
+    const bySource = Object.create(null);
+    const byStatus = Object.create(null);
     findings.forEach((finding) => {
       const source = finding && finding.source && finding.source.module || "unknown";
       const status = finding && finding.assessment && finding.assessment.status || "unknown";
