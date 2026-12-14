@@ -1524,7 +1524,7 @@
       `<div class="ct-row"><span class="ct-pill ${pass ? "ct-pass" : "ct-fail"}">AA ${pass ? "Pass" : "Fail"}</span><span class="ct-pill ${aaaPass ? "ct-pass" : "ct-info"}">AAA ${aaaPass ? "Pass" : "Not met"}</span><strong>${ratioText}</strong>${stateTag}</div>` +
       `<div class="ct-row"><span class="ct-swatch" style="background:${fgHex}"></span><span>FG ${fgHex}</span>` +
       `<span class="ct-swatch" style="background:${bgHex}"></span><span>BG ${bgHex}</span></div>` +
-      `<div class="ct-muted">${fsRound}px · weight ${fw} · AA ${threshold}:1 · AAA ${aaaThreshold}:1 · text only</div>`;
+      `<div class="ct-muted">${fsRound}px · weight ${fw} · ${isLarge ? "Large" : "Normal"} text · AA ${threshold}:1 · AAA ${aaaThreshold}:1 · text only</div>`;
     positionHoverTooltip(x, y);
   }
 
