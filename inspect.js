@@ -287,7 +287,7 @@ async function syncInspectChecksOnPage(checks, tabOverride) {
       const frameLabel = frame.frameId === 0 ? "Main document" : `Frame ${frame.frameId}`;
       const frameUrl = frame.url || "";
       Object.entries(result.results || {}).forEach(([key, data]) => {
-        if (!combined[key]) combined[key] = { ...data, items: [] };
+        if (!combined[key]) combined[key] = { items: [] };
         const destination = combined[key];
 
         // Merge element-level findings and retain their originating frame so
