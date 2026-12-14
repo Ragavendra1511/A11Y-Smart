@@ -116,6 +116,45 @@ test("retains non-scan findings already stored in the session", () => {
   assert.equal(normalized.findings.length, 4);
 });
 
+test("links scan-derived issue nodes to their canonical finding occurrences", () => {
+  const { api, window } = loadMigration();
+  const legacy = legacySession();
+  const session = api.normalizeSession(legacy);
+  window.__A11Y_SMART_ACTIVE_SESSION__ = session;
+  const scan = legacy.scans[0];
+  const rule = scan.violations[0];
+  const ids = api.findScanFindingIds(scan, rule, rule.nodes);
+  assert.equal(ids.length, 2);
+  assert.equal(new Set(ids).size, 2);
+  assert.ok(ids.every((id) => session.findings.some((finding) => finding.id === id)));
+  const issue = { findingIds: [ids[0]] };
+  const linked = api.linkIssueToFindings(issue, [ids[1], ids[1]]);
+  assert.deepEqual(Array.from(linked), ids);
+  assert.deepEqual(Array.from(api.linkIssueToFindings(issue, [])), ids);
+});
+
+test("matches custom-rule occurrences and preserves iframe context when linking", () => {
+  const { api, window } = loadMigration();
+  const scan = {
+    url: "https://example.test/page",
+    title: "Example",
+    violations: [{
+      id: "custom-check",
+      source: "custom",
+      help: "Custom check",
+      nodes: [{ target: ["#inside"], frameId: 2, frameUrl: "https://example.test/frame" }]
+    }]
+  };
+  const session = api.normalizeSession({ scans: [scan], findings: [] });
+  window.__A11Y_SMART_ACTIVE_SESSION__ = session;
+  const ids = api.findScanFindingIds(scan, scan.violations[0], scan.violations[0].nodes);
+  assert.equal(ids.length, 1);
+  const finding = session.findings.find((item) => item.id === ids[0]);
+  assert.equal(finding.source.module, "custom-rule");
+  assert.equal(finding.target.frameId, 2);
+  assert.equal(finding.target.frameUrl, "https://example.test/frame");
+});
+
 test("summarizes canonical findings by source and assessment status", () => {
   const { api } = loadMigration();
   const session = api.normalizeSession(legacySession());
