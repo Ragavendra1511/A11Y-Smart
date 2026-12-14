@@ -237,9 +237,13 @@ function createIssueFromRule(scan, v) {
   const scs = scFromTags(v.tags).filter((id) => criterionFor(id));
   const issue = newIssue({
     sc: scs[0] || "", url: scan.url, pageTitle: scan.title, oneLiner: v.help,
-    source: { ruleId: v.id, help: v.help, impact: v.impact },
-    nodes: nodes.map((n) => ({ target: n.target, html: n.html, summary: n.summary }))
+    source: { module: v.source === "custom" ? "custom-rule" : "axe", ruleId: v.id, help: v.help, impact: v.impact },
+    nodes: nodes.map((n) => ({ target: n.target, html: n.html, summary: n.summary, frameId: n.frameId, frameUrl: n.frameUrl }))
   });
+  if (window.A11ySmartSessionMigration) {
+    issue.findingIds = window.A11ySmartSessionMigration.findScanFindingIds(scan, v, nodes);
+    if (issue.findingIds.length) queueSave();
+  }
   if (issue.sc) {
     const r = ensureResult(issue.sc);
     if (r.result === "untested") { r.result = "fail"; renderChecklist(); }
@@ -253,9 +257,9 @@ function createIssueFromRule(scan, v) {
 }
 
 function createIssueFromInspect(item, page) {
-  if (window.A11ySmartSessionMigration) {
-    window.A11ySmartSessionMigration.addInspectFinding(item, page || {});
-  }
+  const inspectFinding = window.A11ySmartSessionMigration
+    ? window.A11ySmartSessionMigration.addInspectFinding(item, page || {})
+    : null;
   const issue = newIssue({
     sc: criterionFor(item.sc) ? item.sc : "",
     url: (page && page.url) || "",
@@ -263,6 +267,10 @@ function createIssueFromInspect(item, page) {
     oneLiner: item.detail ? `${item.label} — ${item.detail}` : item.label,
     nodes: item.selector ? [{ target: [item.selector], html: item.html || "", summary: item.detail || item.label }] : []
   });
+  if (inspectFinding && window.A11ySmartSessionMigration) {
+    window.A11ySmartSessionMigration.linkIssueToFindings(issue, [inspectFinding]);
+    queueSave();
+  }
   if (issue.sc) {
     const r = ensureResult(issue.sc);
     if (r.result === "untested") { r.result = "fail"; renderChecklist(); }
@@ -277,7 +285,8 @@ function createIssueFromInspect(item, page) {
 
 function syncManualIssueFinding(issue) {
   if (!issue || !String(issue.oneLiner || "").trim() || !window.A11ySmartSessionMigration) return;
-  window.A11ySmartSessionMigration.addManualIssueFindings(issue);
+  const findings = window.A11ySmartSessionMigration.addManualIssueFindings(issue);
+  window.A11ySmartSessionMigration.linkIssueToFindings(issue, findings);
   queueSave();
 }
 
@@ -1035,6 +1044,20 @@ function buildIssueBody(issue) {
   return out;
 }
 
+function linkedFindingSummary(issue) {
+  const ids = new Set(Array.isArray(issue.findingIds) ? issue.findingIds : []);
+  if (!ids.size) return "";
+  const linked = (session.findings || []).filter((finding) => finding && ids.has(finding.id));
+  if (!linked.length) return `Linked findings: ${ids.size} (details unavailable in this session).`;
+  const byStatus = Object.create(null);
+  linked.forEach((finding) => {
+    const status = finding.assessment && finding.assessment.status || "unknown";
+    byStatus[status] = (byStatus[status] || 0) + 1;
+  });
+  const statuses = Object.entries(byStatus).map(([status, count]) => `${status}: ${count}`).join(", ");
+  return `Linked canonical findings: ${linked.length}. ${statuses}.`;
+}
+
 function issueEl(issue) {
   const details = el("details", { "data-issue": issue.id });
   if (openIssueIds.has(issue.id)) details.open = true;
@@ -1050,6 +1073,8 @@ function issueEl(issue) {
     el("span", { class: "badge neutral", text: issue.sc ? `SC ${issue.sc}` : "No criterion" }),
     el("span", { class: "badge neutral", text: getTemplate(issue.templateId).name })));
   const body = el("div", { class: "detail-body" });
+  const linkedSummary = linkedFindingSummary(issue);
+  if (linkedSummary) body.append(el("p", { class: "muted", text: linkedSummary }));
   buildIssueBody(issue).forEach((node) => body.append(node));
   details.append(body);
   return details;
