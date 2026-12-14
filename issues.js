@@ -253,6 +253,9 @@ function createIssueFromRule(scan, v) {
 }
 
 function createIssueFromInspect(item, page) {
+  if (window.A11ySmartSessionMigration) {
+    window.A11ySmartSessionMigration.addInspectFinding(item, page || {});
+  }
   const issue = newIssue({
     sc: criterionFor(item.sc) ? item.sc : "",
     url: (page && page.url) || "",
@@ -272,9 +275,19 @@ function createIssueFromInspect(item, page) {
   announce("Issue created from visual inspection finding. Replace the description with your summary, then capture a screenshot or generate the draft.");
 }
 
+function syncManualIssueFinding(issue) {
+  if (!issue || !String(issue.oneLiner || "").trim() || !window.A11ySmartSessionMigration) return;
+  window.A11ySmartSessionMigration.addManualIssueFindings(issue);
+  queueSave();
+}
+
 async function createManualIssue() {
   const tab = await getActiveTab();
-  const issue = newIssue({ url: (tab && tab.url) || "", pageTitle: (tab && tab.title) || "" });
+  const issue = newIssue({
+    url: (tab && tab.url) || "",
+    pageTitle: (tab && tab.title) || "",
+    findingSource: "manual"
+  });
   openIssueIds.add(issue.id);
   renderIssues();
   const one = $(`#one-${issue.id}`);
@@ -885,13 +898,27 @@ function buildIssueBody(issue) {
     if (c.id === issue.sc) o.selected = true;
     scSel.append(o);
   });
-  scSel.addEventListener("change", () => { issue.sc = scSel.value; queueSave(); refreshPreviews(); });
+  scSel.addEventListener("change", () => {
+    issue.sc = scSel.value;
+    if (issue.findingSource === "manual") syncManualIssueFinding(issue);
+    queueSave();
+    refreshPreviews();
+  });
   const urlIn = el("input", { type: "text", id: `url-${id}`, autocomplete: "off" });
   urlIn.value = issue.url || "";
-  urlIn.addEventListener("input", () => { issue.url = urlIn.value; queueSave(); refreshPreviews(); });
+  urlIn.addEventListener("input", () => {
+    issue.url = urlIn.value;
+    if (issue.findingSource === "manual") syncManualIssueFinding(issue);
+    queueSave();
+    refreshPreviews();
+  });
   const one = el("textarea", { id: `one-${id}`, rows: "2" });
   one.value = issue.oneLiner || "";
-  one.addEventListener("input", () => { issue.oneLiner = one.value; queueSave(); });
+  one.addEventListener("input", () => {
+    issue.oneLiner = one.value;
+    if (issue.findingSource === "manual") syncManualIssueFinding(issue);
+    queueSave();
+  });
   out.push(fieldRow("Report format", tplSel), fieldRow("WCAG 2.2 success criterion", scSel),
     fieldRow("Page URL", urlIn), fieldRow("Describe the issue in one line", one));
 

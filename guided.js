@@ -91,12 +91,20 @@ function saveGuidedAnswer(testId, key, sc, outcome, note, itemMeta) {
   }
   if (outcome === "fail") {
     guidedLastFailure = {
+      testId,
       sc: sc || "",
       title: note || `${GUIDED_TESTS.find((t) => t.id === testId).title} failure`,
       detail: (itemMeta && itemMeta.detail) || note || "",
       selector: (itemMeta && itemMeta.selector) || "",
       html: (itemMeta && itemMeta.html) || ""
     };
+    if (window.A11ySmartSessionMigration) {
+      window.A11ySmartSessionMigration.addGuidedFinding(guidedLastFailure, {
+        testId,
+        url: (guidedPage && guidedPage.url) || "",
+        title: (guidedPage && guidedPage.title) || ""
+      });
+    }
   } else {
     guidedLastFailure = null;
   }
