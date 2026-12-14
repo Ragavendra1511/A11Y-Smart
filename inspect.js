@@ -234,24 +234,123 @@ function getApgWidgetType() {
 async function syncInspectChecksOnPage(checks, tabOverride) {
   const tab = tabOverride || await getActiveTab();
   if (!tab || !isScannable(tab.url)) return null;
-  const [{ result: hasInspector }] = await chrome.scripting.executeScript({
-    target: { tabId: tab.id },
-    func: () => typeof window.__a11ySmartInspect !== "undefined"
-  });
-  if (!hasInspector) {
-    if (!checks.length) return { ok: true, results: {} };
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["page-inspector.js"] });
-  }
+
   const watch = isWatchEnabled();
   const longDescHint = getLongDescHint();
   const includeHidden = isIncludeHiddenEnabled();
   const apgWidgetType = getApgWidgetType();
-  const [{ result }] = await chrome.scripting.executeScript({
-    target: { tabId: tab.id },
-    func: (list, opts) => window.__a11ySmartInspect.apply(list, opts),
-    args: [checks, { watch, longDescHint, includeHidden, apgWidgetType }]
+  const opts = { watch, longDescHint, includeHidden, apgWidgetType };
+
+  // Inspect each frame in its own execution context. The top-frame-only
+  // implementation misses all DOM content hosted by iframe documents.
+  let frames = [{ frameId: 0, url: tab.url }];
+  try {
+    const discovered = await chrome.webNavigation.getAllFrames({ tabId: tab.id });
+    if (Array.isArray(discovered) && discovered.length) {
+      frames = discovered.slice().sort((a, b) =>
+        a.frameId === 0 ? -1 : b.frameId === 0 ? 1 : a.frameId - b.frameId
+      );
+    }
+  } catch (err) {
+    // Continue with the top document; the frame error is reported below.
+  }
+
+  const combined = {};
+  const frameErrors = [];
+  let framesScanned = 0;
+
+  for (const frame of frames) {
+    const target = { tabId: tab.id, frameIds: [frame.frameId] };
+    try {
+      const [{ result: hasInspector }] = await chrome.scripting.executeScript({
+        target,
+        func: () => typeof window.__a11ySmartInspect !== "undefined"
+      });
+      if (!hasInspector) {
+        if (!checks.length) continue;
+        await chrome.scripting.executeScript({
+          target,
+          files: ["page-inspector.js"]
+        });
+      }
+
+      const [{ result }] = await chrome.scripting.executeScript({
+        target,
+        func: (list, options) => window.__a11ySmartInspect.apply(list, options),
+        args: [checks, opts]
+      });
+      if (!result || result.ok === false) {
+        throw new Error((result && result.error) || "Inspect returned no result.");
+      }
+      framesScanned++;
+
+      const frameLabel = frame.frameId === 0 ? "Main document" : `Frame ${frame.frameId}`;
+      const frameUrl = frame.url || "";
+      Object.entries(result.results || {}).forEach(([key, data]) => {
+        if (!combined[key]) combined[key] = { items: [] };
+        const destination = combined[key];
+
+        // Merge element-level findings and retain their originating frame so
+        // Highlight can target the correct document.
+        if (Array.isArray(data.items)) {
+          destination.items.push(...data.items.map((item) => ({
+            ...item,
+            frameId: frame.frameId,
+            frameUrl
+          })));
+        }
+
+        // Preserve additional array data returned by checks (for example,
+        // heading candidates, landmarks, or keyboard-order details).
+        Object.entries(data).forEach(([field, value]) => {
+          if (field === "items" || field === "summary") return;
+          if (Array.isArray(value)) {
+            if (!Array.isArray(destination[field])) destination[field] = [];
+            destination[field].push(...value.map((item) =>
+              item && typeof item === "object"
+                ? { ...item, frameId: frame.frameId, frameUrl }
+                : item
+            ));
+          } else if (destination[field] === undefined) {
+            destination[field] = value;
+          }
+        });
+
+        if (data.summary) {
+          if (!destination._frameSummaries) destination._frameSummaries = [];
+          destination._frameSummaries.push(`${frameLabel}: ${data.summary}`);
+          destination.summary = destination._frameSummaries.join(" | ");
+        }
+      });
+    } catch (err) {
+      frameErrors.push({
+        frameId: frame.frameId,
+        url: frame.url || "",
+        error: String(err && err.message || err)
+      });
+    }
+  }
+
+  if (!framesScanned && checks.length) {
+    const firstError = frameErrors[0];
+    throw new Error(firstError
+      ? `Could not run Inspect checks in any frame: ${firstError.error}`
+      : "Could not run Inspect checks in the active page.");
+  }
+
+  Object.values(combined).forEach((data) => {
+    delete data._frameSummaries;
   });
-  return { result, tab };
+  return {
+    result: {
+      ok: true,
+      results: combined,
+      framesScanned,
+      framesSkipped: frameErrors.length,
+      frameErrors
+    },
+    tab
+  };
 }
 
 function relLuminance(r, g, b) {
@@ -1034,7 +1133,7 @@ function renderImageLongDescTable(body, rows, flaggedOnly) {
       ),
       el("td", {},
         r.selector ? el("div", { class: "actions" },
-          el("button", { type: "button", text: "Highlight", onclick: () => highlight([r.selector]) }),
+          el("button", { type: "button", text: "Highlight", onclick: () => highlightInspectItem(r) }),
           (r.src || r.tag === "svg" || r.tag === "canvas")
             ? el("button", { type: "button", text: "AI check", onclick: () => runAiImagesReview([r], body.querySelector(".consent") || body) })
             : null,
@@ -1056,6 +1155,14 @@ function renderImageLongDescTable(body, rows, flaggedOnly) {
       tbody
     )
   ));
+}
+
+function highlightInspectItem(item) {
+  if (!item || !item.selector) return;
+  highlight({
+    target: [item.selector],
+    frameId: Number.isInteger(item.frameId) ? item.frameId : 0
+  });
 }
 
 function renderInspectResults() {
@@ -1125,7 +1232,7 @@ function renderInspectResults() {
               f.reason ? el("p", { class: "muted", text: f.reason }) : null,
               f.suggestion ? el("p", { text: `Fix: ${f.suggestion}` }) : null,
               el("div", { class: "actions" },
-                f.selector ? el("button", { type: "button", text: "Highlight", onclick: () => highlight([f.selector]) }) : null,
+                f.selector ? el("button", { type: "button", text: "Highlight", onclick: () => highlightInspectItem(f) }) : null,
                 el("button", {
                   type: "button",
                   text: "Create issue",
@@ -1211,11 +1318,12 @@ function renderInspectResults() {
             el("strong", { text: item.label }),
             item.sc ? [" ", el("span", { class: "badge neutral", text: `SC ${item.sc}` })] : null
           ),
+          item.frameId > 0 ? el("p", { class: "muted", text: "Found in iframe (frame " + item.frameId + ")" + (item.frameUrl ? ": " + item.frameUrl : "") }) : null,
           item.detail ? el("p", { class: "muted", text: item.detail }) : null,
           imgRev ? renderAiReviewBox(imgRev, item) : null,
           item.selector ? el("p", { class: "url muted" }, el("code", { text: item.selector })) : null,
           item.selector ? el("div", { class: "actions" },
-            el("button", { type: "button", text: "Highlight", onclick: () => highlight([item.selector]) }),
+            el("button", { type: "button", text: "Highlight", onclick: () => highlightInspectItem(item) }),
             (key === "images" && (item.src || item.tag === "svg" || item.tag === "canvas"))
               ? el("button", { type: "button", text: "AI check", onclick: () => runAiImagesReview([item], body.querySelector(".consent") || body) })
               : null,
