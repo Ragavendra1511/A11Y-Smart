@@ -76,12 +76,80 @@ function download(filename, mime, text) {
 
 /* ---------- session state ---------- */
 
+function createLocalId(prefix) {
+  const random = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  return prefix + "_" + random;
+}
+
+function auditPageKey(value) {
+  try {
+    const url = new URL(String(value || ""));
+    url.hash = "";
+    return url.href;
+  } catch (err) {
+    return String(value || "").trim();
+  }
+}
+
+function ensureProjectState(target) {
+  const value = target && typeof target === "object" ? target : {};
+  const now = new Date().toISOString();
+  if (!value.project || typeof value.project !== "object") {
+    value.project = {
+      id: createLocalId("project"),
+      name: value.siteName || "",
+      websiteUrl: "",
+      createdAt: value.createdAt || now,
+      updatedAt: now,
+      pages: [],
+      selectedPageId: null
+    };
+  }
+  const project = value.project;
+  project.id = String(project.id || createLocalId("project"));
+  project.name = String(value.siteName || project.name || "");
+  project.websiteUrl = String(project.websiteUrl || "");
+  project.pages = Array.isArray(project.pages) ? project.pages.filter((page) => page && typeof page.url === "string" && page.url) : [];
+  const seen = new Set();
+  project.pages = project.pages.map((page) => Object.assign({
+    id: createLocalId("page"),
+    title: "",
+    status: "not-started",
+    createdAt: now,
+    lastScannedAt: null
+  }, page)).filter((page) => {
+    const key = auditPageKey(page.url);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  // Preserve older scan history while making its pages visible in the registry.
+  (Array.isArray(value.scans) ? value.scans : []).forEach((scan) => {
+    if (!scan || !scan.url || seen.has(auditPageKey(scan.url))) return;
+    seen.add(auditPageKey(scan.url));
+    project.pages.push({
+      id: createLocalId("page"),
+      url: scan.url,
+      title: scan.title || "",
+      status: "scanned",
+      createdAt: scan.time || now,
+      lastScannedAt: scan.time || null
+    });
+  });
+  if (!project.pages.some((page) => page.id === project.selectedPageId)) {
+    project.selectedPageId = project.pages.length ? project.pages[0].id : null;
+  }
+  return value;
+}
+
 function newSession() {
   const created = {
     schemaVersion: 2,
     id: String(Date.now()),
     siteName: "",
     createdAt: new Date().toISOString(),
+    project: null,
     scans: [],
     findings: [],
     results: {},
@@ -89,14 +157,127 @@ function newSession() {
     triage: {},
     guided: {}
   };
+  ensureProjectState(created);
   window.__A11Y_SMART_ACTIVE_SESSION__ = created;
   return created;
 }
 
 function normalizeSession(sess) {
-  const normalized = window.A11ySmartSessionMigration.normalizeSession(sess);
+  const normalized = ensureProjectState(window.A11ySmartSessionMigration.normalizeSession(sess));
   window.__A11Y_SMART_ACTIVE_SESSION__ = normalized;
   return normalized;
+}
+
+function upsertProjectPage(url, title) {
+  const rawUrl = String(url || "").trim();
+  let parsed;
+  try { parsed = new URL(rawUrl); } catch (err) { return null; }
+  if (!["http:", "https:", "file:"].includes(parsed.protocol)) return null;
+  const key = auditPageKey(parsed.href);
+  let page = session.project.pages.find((item) => auditPageKey(item.url) === key);
+  if (!page) {
+    page = {
+      id: createLocalId("page"),
+      url: parsed.href,
+      title: String(title || ""),
+      status: "not-started",
+      createdAt: new Date().toISOString(),
+      lastScannedAt: null
+    };
+    session.project.pages.push(page);
+  } else if (title && !page.title) {
+    page.title = String(title);
+  }
+  session.project.selectedPageId = page.id;
+  session.project.updatedAt = new Date().toISOString();
+  if (!session.project.websiteUrl && parsed.origin && parsed.origin !== "null") {
+    session.project.websiteUrl = parsed.origin;
+  }
+  return page;
+}
+
+function renderProjectPages() {
+  const box = $("#project-pages");
+  if (!box || !session || !session.project) return;
+  box.replaceChildren();
+  const pages = session.project.pages || [];
+  if (!pages.length) {
+    box.append(el("p", { class: "empty", text: "No pages added yet. Add a URL, add the current page, or run your first scan." }));
+    return;
+  }
+  pages.forEach((page) => {
+    const selected = page.id === session.project.selectedPageId;
+    const label = page.title || page.url;
+    const state = page.lastScannedAt ? "Scanned " + fmtTime(page.lastScannedAt) : "Not scanned";
+    const item = el("div", { class: "project-page", role: "listitem" },
+      el("div", { class: "project-page-info" },
+        el("strong", { text: label }),
+        el("span", { class: "muted project-page-url", text: page.url }),
+        el("span", { class: "muted", text: state })
+      ),
+      el("button", {
+        type: "button",
+        text: selected ? "Selected" : "Open & select",
+        "aria-current": selected ? "page" : null,
+        disabled: selected && auditPageKey(page.url) === auditPageKey(currentUrl),
+        onclick: () => openProjectPage(page.id)
+      })
+    );
+    box.append(item);
+  });
+}
+
+async function addProjectPageFromInput() {
+  const input = $("#project-page-url");
+  const raw = input.value.trim();
+  if (!raw) { announce("Enter a page URL first."); input.focus(); return; }
+  let parsed;
+  try { parsed = new URL(raw); } catch (err) { announce("Enter a complete URL, including https://."); input.focus(); return; }
+  if (!["http:", "https:"].includes(parsed.protocol)) {
+    announce("Only HTTP and HTTPS URLs can be added manually.");
+    input.focus();
+    return;
+  }
+  const page = upsertProjectPage(parsed.href, $("#project-page-title").value.trim());
+  if (!page) { announce("Could not add this page URL."); return; }
+  input.value = "";
+  $("#project-page-title").value = "";
+  queueSave();
+  renderProjectPages();
+  announce("Page added to the audit project.");
+}
+
+async function addCurrentProjectPage() {
+  const tab = await getActiveTab();
+  if (!tab || !isScannable(tab.url)) { announce("Open a regular web page before adding the current page."); return; }
+  const page = upsertProjectPage(tab.url, tab.title || "");
+  if (!page) { announce("Could not add the current page."); return; }
+  queueSave();
+  renderProjectPages();
+  announce("Current page added to the audit project.");
+}
+
+async function openProjectPage(pageId) {
+  const page = session.project.pages.find((item) => item.id === pageId);
+  if (!page) return;
+  session.project.selectedPageId = page.id;
+  session.project.updatedAt = new Date().toISOString();
+  queueSave();
+  renderProjectPages();
+  const tab = await getActiveTab();
+  if (!tab) { announce("Could not find the active browser tab."); return; }
+  if (auditPageKey(tab.url) === auditPageKey(page.url)) {
+    currentUrl = tab.url;
+    renderScanResults();
+    announce("This audit page is selected.");
+    return;
+  }
+  try {
+    await chrome.tabs.update(tab.id, { url: page.url });
+    announce("Opening the selected audit page. Wait for it to load, then scan it.");
+  } catch (err) {
+    announce("Could not open this page: " + (err.message || String(err)));
+  }
 }
 
 function showTab(tabId) {
@@ -296,6 +477,12 @@ async function runScan() {
     announce("This page can't be scanned. Open a regular web page and try again.");
     return;
   }
+  const auditPage = upsertProjectPage(tab.url, tab.title || "");
+  if (auditPage) {
+    auditPage.status = "in-progress";
+    renderProjectPages();
+    queueSave();
+  }
   scanning = true;
   const btn = $("#btn-scan");
   btn.setAttribute("aria-disabled", "true");
@@ -432,6 +619,13 @@ async function runScan() {
     };
     session.scans = session.scans.filter((s) => s.url !== scan.url);
     session.scans.push(scan);
+    if (auditPage) {
+      auditPage.title = scan.title || auditPage.title;
+      auditPage.status = "scanned";
+      auditPage.lastScannedAt = scan.time;
+      session.project.updatedAt = scan.time;
+      renderProjectPages();
+    }
     queueSave();
     currentUrl = tab.url;
     renderScanResults();
@@ -1287,6 +1481,7 @@ function setupTabs() {
 
 function renderAll() {
   $("#site-name").value = session.siteName || "";
+  renderProjectPages();
   renderChecklist();
   renderScanResults();
   renderIssues();
@@ -1331,7 +1526,17 @@ async function init() {
   $("#btn-export-csv").addEventListener("click", exportCsv);
   $("#btn-export-html").addEventListener("click", exportHtml);
   $("#btn-reset").addEventListener("click", resetSession);
-  $("#site-name").addEventListener("input", (e) => { session.siteName = e.target.value; queueSave(); });
+  $("#site-name").addEventListener("input", (e) => {
+    session.siteName = e.target.value;
+    session.project.name = e.target.value;
+    session.project.updatedAt = new Date().toISOString();
+    queueSave();
+  });
+  $("#btn-add-project-page").addEventListener("click", addProjectPageFromInput);
+  $("#project-page-url").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); addProjectPageFromInput(); }
+  });
+  $("#btn-add-current-page").addEventListener("click", addCurrentProjectPage);
   ["#f-level", "#f-status"].forEach((s) => $(s).addEventListener("change", renderChecklist));
   $("#f-search").addEventListener("input", renderChecklist);
   $("#opt-hide-fp").addEventListener("change", () => renderScanResults());
@@ -1339,6 +1544,7 @@ async function init() {
   initInspectUI();
   initGuidedUI();
 
+  renderProjectPages();
   renderChecklist();
   renderReport();
   await refreshPageInfo();
