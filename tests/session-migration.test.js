@@ -44,7 +44,7 @@ function legacySession() {
     results: { "1.1.1": { result: "pass", notes: "kept" } },
     issues: [{ id: "issue-1", oneLiner: "Existing issue" }],
     triage: { "https://example.test/page||button-name||#save": { status: "valid", reason: "Confirmed manually" } },
-    guided: { keyboard: { status: "in_progress", answers: { step1: { outcome: "pass" } } }
+    guided: { keyboard: { status: "in_progress", answers: { step1: { outcome: "pass" } } } }
   };
 }
 
