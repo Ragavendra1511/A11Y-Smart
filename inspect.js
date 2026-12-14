@@ -1351,6 +1351,368 @@ function renderInspectResults() {
   });
 }
 
+
+/* ---------- Accessible Name Inspector ---------- */
+
+function nameInspectorBridge(action) {
+  const KEY = "__a11ySmartNameInspectorPicker";
+  const describeElement = (el) => {
+    const clean = (value) => String(value || "").replace(/\s+/g, " ").trim();
+    const textOf = (node) => clean(node && (node.innerText || node.textContent));
+    const refsFor = (attribute) => {
+      const raw = el.getAttribute(attribute) || "";
+      return raw.trim().split(/\s+/).filter(Boolean).map((id) => {
+        const node = document.getElementById(id);
+        return { id, exists: !!node, text: node ? textOf(node) : "" };
+      });
+    };
+    const labelledByPresent = el.hasAttribute("aria-labelledby");
+    const labelledBy = refsFor("aria-labelledby");
+    const describedBy = refsFor("aria-describedby");
+    const ariaLabelPresent = el.hasAttribute("aria-label");
+    const ariaLabel = clean(el.getAttribute("aria-label"));
+    const tag = el.tagName.toLowerCase();
+    const explicitRole = clean(el.getAttribute("role"));
+    const implicitRoles = {
+      a: el.hasAttribute("href") ? "link" : "",
+      area: el.hasAttribute("href") ? "link" : "",
+      button: "button",
+      textarea: "textbox",
+      select: el.multiple ? "listbox" : "combobox",
+      img: "img",
+      nav: "navigation",
+      main: "main",
+      aside: "complementary",
+      form: "form",
+      table: "table",
+      th: el.getAttribute("scope") === "row" ? "rowheader" : "columnheader",
+      td: "cell",
+      h1: "heading", h2: "heading", h3: "heading",
+      h4: "heading", h5: "heading", h6: "heading"
+    };
+    const role = explicitRole || implicitRoles[tag] || "";
+    const refsText = labelledBy.filter((r) => r.exists && r.text).map((r) => r.text).join(" ").trim();
+    const labels = [];
+    if (el.id) {
+      Array.from(document.querySelectorAll("label")).forEach((label) => {
+        if (label.htmlFor === el.id) labels.push(textOf(label));
+      });
+    }
+    const wrappingLabel = el.closest("label");
+    if (wrappingLabel && !labels.includes(textOf(wrappingLabel))) labels.push(textOf(wrappingLabel));
+
+    let name = "";
+    let nameSource = "No common name source detected";
+    let nameNote = "";
+    if (labelledByPresent && labelledBy.length && refsText) {
+      name = refsText;
+      nameSource = "aria-labelledby";
+    } else if (ariaLabelPresent && ariaLabel) {
+      name = ariaLabel;
+      nameSource = "aria-label";
+    } else if (labels.filter(Boolean).length) {
+      name = labels.filter(Boolean).join(" ");
+      nameSource = "Associated HTML label";
+    } else if (tag === "img" || tag === "area" || (tag === "input" && String(el.type).toLowerCase() === "image")) {
+      if (el.hasAttribute("alt")) {
+        name = clean(el.getAttribute("alt"));
+        nameSource = "Native alt attribute";
+      }
+    } else if (tag === "svg") {
+      const title = el.querySelector("title");
+      if (title && textOf(title)) {
+        name = textOf(title);
+        nameSource = "SVG title element";
+      }
+    } else if (tag === "input" && ["button", "submit", "reset"].includes(String(el.type).toLowerCase())) {
+      name = clean(el.value || (el.type === "submit" ? "Submit" : el.type === "reset" ? "Reset" : ""));
+      if (name) nameSource = "Input value";
+    }
+
+    const nameFromContentRoles = new Set([
+      "button", "link", "checkbox", "radio", "switch", "tab", "menuitem",
+      "menuitemcheckbox", "menuitemradio", "option", "treeitem", "heading",
+      "rowheader", "columnheader", "cell", "term", "listitem"
+    ]);
+    if (!name && (["button", "a", "summary", "label", "h1", "h2", "h3", "h4", "h5", "h6"].includes(tag) || nameFromContentRoles.has(role))) {
+      name = textOf(el);
+      if (name) nameSource = "Element text content (estimate)";
+    }
+    if (!name && el.hasAttribute("title") && clean(el.getAttribute("title"))) {
+      name = clean(el.getAttribute("title"));
+      nameSource = "title attribute (fallback candidate)";
+    }
+    if (labelledByPresent && !refsText) {
+      nameNote = labelledBy.length
+        ? "aria-labelledby is present, but its referenced elements are missing or contain no text. Verify the ID references and resulting name."
+        : "aria-labelledby is present but contains no ID references.";
+    } else if (ariaLabelPresent && !ariaLabel && !name) {
+      nameNote = "aria-label is present but empty.";
+    } else if (!name) {
+      nameNote = "No name was estimated from the common sources checked. Verify the role and applicable accessible-name computation manually.";
+    }
+
+    let description = "";
+    let descriptionSource = "";
+    if (describedBy.length) {
+      description = describedBy.filter((r) => r.exists && r.text).map((r) => r.text).join(" ").trim();
+      descriptionSource = "aria-describedby";
+    }
+    if (!description && el.hasAttribute("aria-description")) {
+      description = clean(el.getAttribute("aria-description"));
+      descriptionSource = "aria-description";
+    }
+    if (!description && el.hasAttribute("title") && nameSource !== "title attribute (fallback candidate)") {
+      description = clean(el.getAttribute("title"));
+      if (description) descriptionSource = "title attribute (possible description)";
+    }
+
+    const attributes = {};
+    ["aria-label", "aria-labelledby", "aria-describedby", "aria-description", "role", "alt", "title", "for", "type", "name", "id", "hidden", "aria-hidden"].forEach((attr) => {
+      if (el.hasAttribute(attr)) attributes[attr] = el.getAttribute(attr);
+    });
+
+    const selector = (() => {
+      if (el.id) {
+        const idSel = "#" + CSS.escape(el.id);
+        try { if (document.querySelectorAll(idSel).length === 1) return idSel; } catch (e) {}
+      }
+      const parts = [];
+      let cur = el;
+      while (cur && cur.nodeType === 1 && cur !== document.documentElement) {
+        let part = cur.tagName.toLowerCase();
+        if (cur.id) {
+          const idSel = "#" + CSS.escape(cur.id);
+          try {
+            if (document.querySelectorAll(idSel).length === 1) {
+              parts.unshift(idSel);
+              break;
+            }
+          } catch (e) {}
+        }
+        const parent = cur.parentElement;
+        if (parent) {
+          const siblings = Array.from(parent.children).filter((item) => item.tagName === cur.tagName);
+          if (siblings.length > 1) part += ":nth-of-type(" + (siblings.indexOf(cur) + 1) + ")";
+        }
+        parts.unshift(part);
+        cur = cur.parentElement;
+      }
+      return parts.join(" > ");
+    })();
+
+    return {
+      tag, role: role || "(no role inferred)", explicitRole: explicitRole || "(none)",
+      name, nameSource, nameNote,
+      description, descriptionSource: descriptionSource || "(none detected)",
+      labelledBy, describedBy, labels: labels.filter(Boolean),
+      selector, html: (el.outerHTML || "").replace(/\s+/g, " ").slice(0, 1200),
+      textContent: textOf(el).slice(0, 500),
+      attributes
+    };
+  };
+
+  if (action === "stop") {
+    const state = window[KEY];
+    if (state && state.listener) document.removeEventListener("click", state.listener, true);
+    delete window[KEY];
+    return { ok: true };
+  }
+  if (action === "get") {
+    const state = window[KEY];
+    return state && state.selected ? { ok: true, selected: state.selected } : { ok: true, selected: null };
+  }
+  if (action === "start") {
+    const old = window[KEY];
+    if (old && old.listener) document.removeEventListener("click", old.listener, true);
+    const state = { listener: null, selected: null };
+    state.listener = (event) => {
+      const path = typeof event.composedPath === "function" ? event.composedPath() : [event.target];
+      const target = path.find((node) => node && node.nodeType === 1 && !node.closest?.("#a11y-smart-inspect-root"));
+      if (!target || target === document.documentElement || target === document.body) return;
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      state.selected = describeElement(target);
+      document.removeEventListener("click", state.listener, true);
+      state.listener = null;
+    };
+    window[KEY] = state;
+    document.addEventListener("click", state.listener, true);
+    return { ok: true };
+  }
+  return { ok: false, error: "Unknown Accessible Name Inspector action." };
+}
+
+let nameInspectorFrameCount = 0;
+let nameInspectorSelection = null;
+
+function renderNameInspectorResult(data) {
+  const host = $("#name-inspector-results");
+  if (!host) return;
+  host.replaceChildren();
+  if (!data) {
+    host.appendChild(el("p", { class: "empty muted", text: "No element has been analyzed yet." }));
+    return;
+  }
+  const refsList = (refs, label) => {
+    const section = el("section", {},
+      el("h4", { text: label })
+    );
+    if (!refs.length) section.appendChild(el("p", { class: "muted", text: "None." }));
+    else section.appendChild(el("ul", {}, refs.map((ref) =>
+      el("li", {},
+        el("code", { text: "#" + ref.id }), " ",
+        ref.exists
+          ? el("span", { text: ref.text || "(referenced element has no text)" })
+          : el("span", { class: "name-warning", text: "Referenced ID not found" })
+      )
+    )));
+    return section;
+  };
+  const grid = (entries) => el("dl", { class: "name-grid" }, entries.flatMap(([key, value]) => [
+    el("dt", { text: key }),
+    el("dd", { text: value || "—" })
+  ]));
+  host.appendChild(
+    el("div", { class: "name-value" },
+      el("strong", { text: "Estimated accessible name" }),
+      el("p", { text: data.name || "(No name estimated)" }),
+      el("p", { class: "muted", text: "Source: " + data.nameSource })
+    ),
+    data.nameNote ? el("p", { class: "name-warning", text: data.nameNote }) : null,
+    grid([
+      ["Element", "<" + data.tag + ">"],
+      ["Role", data.role],
+      ["Explicit role", data.explicitRole],
+      ["Estimated description", data.description],
+      ["Description source", data.descriptionSource],
+      ["Frame", data.frameId === 0 ? "Main document" : "Frame " + data.frameId],
+      ["Selector", data.selector]
+    ]),
+    refsList(data.labelledBy || [], "aria-labelledby references"),
+    refsList(data.describedBy || [], "aria-describedby references"),
+    el("details", {},
+      el("summary", { text: "Relevant attributes" }),
+      el("pre", { text: JSON.stringify(data.attributes || {}, null, 2) })
+    ),
+    el("details", {},
+      el("summary", { text: "Element HTML" }),
+      el("pre", { text: data.html || "" })
+    ),
+    el("div", { class: "actions" },
+      el("button", {
+        type: "button",
+        text: "Copy inspection details",
+        onclick: async () => {
+          try {
+            await navigator.clipboard.writeText(JSON.stringify(data, null, 2));
+            announce("Accessible Name Inspector details copied.");
+          } catch (err) {
+            announce("Could not copy details: " + err.message);
+          }
+        }
+      })
+    )
+  );
+}
+
+async function startNameInspectorPicker() {
+  const tab = await getActiveTab();
+  if (!tab || !isScannable(tab.url)) {
+    announce("Open a regular web page in the active tab first.");
+    return;
+  }
+  let frames = [{ frameId: 0, url: tab.url }];
+  try {
+    const discovered = await chrome.webNavigation.getAllFrames({ tabId: tab.id });
+    if (Array.isArray(discovered) && discovered.length) frames = discovered;
+  } catch (e) {}
+  let started = 0;
+  for (const frame of frames) {
+    try {
+      await chrome.scripting.executeScript({
+        target: { tabId: tab.id, frameIds: [frame.frameId] },
+        func: nameInspectorBridge,
+        args: ["start"]
+      });
+      started++;
+    } catch (e) {}
+  }
+  if (!started) {
+    announce("Could not start the element picker in this page.");
+    return;
+  }
+  nameInspectorFrameCount = started;
+  nameInspectorSelection = null;
+  $("#btn-name-read").disabled = false;
+  $("#btn-name-cancel").disabled = false;
+  $("#name-inspector-status").textContent = "Picker active. Click an element in the page, then return here and select Analyze selected element.";
+  announce("Accessible Name Inspector picker started.");
+}
+
+async function stopNameInspectorPicker(tabOverride) {
+  const tab = tabOverride || await getActiveTab();
+  if (!tab) return;
+  let frames = [{ frameId: 0 }];
+  try {
+    const discovered = await chrome.webNavigation.getAllFrames({ tabId: tab.id });
+    if (Array.isArray(discovered) && discovered.length) frames = discovered;
+  } catch (e) {}
+  await Promise.all(frames.map((frame) => chrome.scripting.executeScript({
+    target: { tabId: tab.id, frameIds: [frame.frameId] },
+    func: nameInspectorBridge,
+    args: ["stop"]
+  }).catch(() => {})));
+}
+
+async function readNameInspectorSelection() {
+  const tab = await getActiveTab();
+  if (!tab || !isScannable(tab.url)) return;
+  let frames = [{ frameId: 0, url: tab.url }];
+  try {
+    const discovered = await chrome.webNavigation.getAllFrames({ tabId: tab.id });
+    if (Array.isArray(discovered) && discovered.length) frames = discovered;
+  } catch (e) {}
+  let found = null;
+  for (const frame of frames) {
+    try {
+      const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id, frameIds: [frame.frameId] },
+        func: nameInspectorBridge,
+        args: ["get"]
+      });
+      if (result && result.selected) {
+        found = { ...result.selected, frameId: frame.frameId, frameUrl: frame.url || "" };
+        break;
+      }
+    } catch (e) {}
+  }
+  await stopNameInspectorPicker(tab);
+  nameInspectorFrameCount = 0;
+  $("#btn-name-read").disabled = true;
+  $("#btn-name-cancel").disabled = true;
+  if (!found) {
+    $("#name-inspector-status").textContent = "No element selected. Select Pick element on page and click an element first.";
+    announce("No element was selected.");
+    return;
+  }
+  nameInspectorSelection = found;
+  $("#name-inspector-status").textContent = "Element selected. Review the estimated name and its sources below.";
+  renderNameInspectorResult(found);
+  announce("Accessible name details are ready.");
+}
+
+async function cancelNameInspectorPicker() {
+  await stopNameInspectorPicker();
+  nameInspectorFrameCount = 0;
+  $("#btn-name-read").disabled = true;
+  $("#btn-name-cancel").disabled = true;
+  $("#name-inspector-status").textContent = "Picker cancelled.";
+  announce("Element picker cancelled.");
+}
+
+
 function initInspectUI() {
   renderInspectToggles();
   renderInspectResults();
@@ -1369,6 +1731,12 @@ function initInspectUI() {
   const optFlagged = $("#opt-inspect-flagged");
   const optWatch = $("#opt-inspect-watch");
   const optHidden = $("#opt-inspect-hidden");
+  const namePick = $("#btn-name-pick");
+  const nameRead = $("#btn-name-read");
+  const nameCancel = $("#btn-name-cancel");
+  if (namePick) namePick.addEventListener("click", startNameInspectorPicker);
+  if (nameRead) nameRead.addEventListener("click", readNameInspectorSelection);
+  if (nameCancel) nameCancel.addEventListener("click", cancelNameInspectorPicker);
   if (btnRefresh) btnRefresh.addEventListener("click", () => applyInspectChecks(false));
   if (btnFreeze) btnFreeze.addEventListener("click", toggleFreeze);
   if (btnClear) btnClear.addEventListener("click", clearAllInspectChecks);

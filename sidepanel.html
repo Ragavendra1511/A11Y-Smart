@@ -77,6 +77,17 @@
         <label for="opt-inspect-hidden">Include hidden / collapsed elements</label>
       </div>
       <div id="inspect-toggles"></div>
+      <section class="name-inspector" aria-labelledby="name-inspector-title">
+        <h3 id="name-inspector-title">Accessible Name Inspector</h3>
+        <p class="muted">Select an element on the page to inspect common accessible-name and description sources. This is an explanatory estimate, not the browser accessibility tree.</p>
+        <div class="actions">
+          <button type="button" id="btn-name-pick" class="primary">Pick element on page</button>
+          <button type="button" id="btn-name-read" disabled>Analyze selected element</button>
+          <button type="button" id="btn-name-cancel" disabled>Cancel</button>
+        </div>
+        <p id="name-inspector-status" class="muted" role="status" aria-live="polite">No element selected.</p>
+        <div id="name-inspector-results"></div>
+      </section>
       <h3>Inspection details</h3>
       <div id="inspect-results"></div>
     </section>
