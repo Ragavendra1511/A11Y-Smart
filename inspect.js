@@ -35,7 +35,7 @@ const INSPECT_GROUPS = [
       { id: "textSpacing", label: "Text Spacing override", sc: "1.4.12", desc: "Applies WCAG 1.4.12 spacing and detects clipped containers" },
       { id: "focusHighlight", label: "Force Focus Indicator + Tracker", sc: "2.4.7, 2.4.11", desc: "High-contrast :focus outline and live obscured-focus banner" },
       { id: "grayscale", label: "Grayscale (No Color)", sc: "1.4.1", desc: "Removes color to check color-only links, errors, and status" },
-      { id: "gradientContrast", label: "Hover Color Contrast Tooltip", sc: "1.4.3", desc: "Hover over any text (including gradients & images) to see live colors, ratio, and font size" },
+      { id: "gradientContrast", label: "Hover Color Contrast Tooltip", sc: "1.4.3", desc: "Hover over or keyboard-focus text to inspect sampled foreground/background colors, contrast ratio, and AA/AAA thresholds" },
       { id: "langAttrs", label: "Language Attributes", sc: "3.1.1, 3.1.2", desc: "Page <html lang> and inline [lang] parts" }
     ]
   }
@@ -1263,7 +1263,10 @@ function renderInspectResults() {
     }
 
     if (key === "gradientContrast") {
-      body.append(el("div", { class: "actions" },
+      body.append(
+        el("p", { class: "muted", text: "Keyboard use: Tab to a link, button, or other text control to show its contrast details. This helper checks text contrast only; icons, control boundaries, and focus indicators need a separate WCAG 1.4.11 assessment." }),
+        el("p", { class: "muted", text: "WCAG text thresholds: AA requires 4.5:1 for normal text and 3:1 for large text. AAA requires 7:1 for normal text and 4.5:1 for large text. Treat sampled results as investigation evidence and verify complex backgrounds manually." }),
+        el("div", { class: "actions" },
         el("button", {
           type: "button",
           text: "Refresh contrast snapshot",
