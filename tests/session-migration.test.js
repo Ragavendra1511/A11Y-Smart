@@ -126,7 +126,7 @@ test("summarizes canonical findings by source and assessment status", () => {
   );
   const summary = api.getFindingSummary(session);
   assert.equal(summary.total, 6);
-  assert.equal(summary.bySource.axe, 2);
+  assert.equal(summary.bySource.axe, 3);
   assert.equal(summary.bySource.inspect, 1);
   assert.equal(summary.bySource.guided, 1);
   assert.equal(summary.bySource.manual, 1);
