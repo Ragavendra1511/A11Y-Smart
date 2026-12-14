@@ -287,13 +287,33 @@ function showTab(tabId) {
   if (tab && selectTabFn) selectTabFn(tab, false);
 }
 
+function getChecklistPage() {
+  if (!session || !session.project || !currentUrl || !isScannable(currentUrl)) return null;
+  const key = auditPageKey(currentUrl);
+  let page = session.project.pages.find((item) => auditPageKey(item.url) === key);
+  if (!page) {
+    page = upsertProjectPage(currentUrl, $("#page-title") && $("#page-title").textContent || "");
+    if (page) {
+      queueSave();
+      renderProjectPages();
+    }
+  }
+  return page || null;
+}
+
 function getResult(id) {
-  return session.results[id] || { result: "untested", notes: "", evidence: [] };
+  const page = getChecklistPage();
+  const results = page ? page.checklistResults : session.results;
+  return (results && results[id]) || { result: "untested", notes: "", evidence: [] };
 }
 
 function ensureResult(id) {
-  if (!session.results[id]) session.results[id] = { result: "untested", notes: "", evidence: [] };
-  return session.results[id];
+  const page = getChecklistPage();
+  const results = page
+    ? (page.checklistResults || (page.checklistResults = {}))
+    : session.results;
+  if (!results[id]) results[id] = { result: "untested", notes: "", evidence: [] };
+  return results[id];
 }
 
 function queueSave() {
@@ -333,10 +353,11 @@ async function refreshPageInfo() {
   const tab = await getActiveTab();
   $("#page-title").textContent = (tab && tab.title) || "No page";
   $("#page-url").textContent = (tab && tab.url) || "";
-  renderProjectPages();
   const url = (tab && tab.url) || null;
   if (url !== currentUrl) {
     currentUrl = url;
+    renderProjectPages();
+    renderChecklist();
     renderScanResults();
     if (typeof getActiveInspectChecks === "function" && getActiveInspectChecks().length) {
       applyInspectChecks(true);
@@ -1012,6 +1033,21 @@ function filteredCriteria() {
 function renderChecklist() {
   const list = $("#checklist-list");
   list.replaceChildren();
+  const page = getChecklistPage();
+  const scope = $("#checklist-scope");
+  const legacyNote = $("#checklist-legacy-note");
+  if (scope) {
+    scope.textContent = page
+      ? "Page checklist: " + (page.title || page.url) + " (" + page.url + ")"
+      : "No scannable active page. Checklist results cannot be assigned to a page until you open a supported web page.";
+  }
+  if (legacyNote) {
+    const legacyCount = Object.keys(session.results || {}).length;
+    legacyNote.hidden = !legacyCount;
+    legacyNote.textContent = legacyCount
+      ? legacyCount + " legacy session-level checklist result(s) are preserved but have no reliable page attribution. They have not been copied to any page."
+      : "";
+  }
   const items = filteredCriteria();
   if (!items.length) {
     list.append(el("p", { class: "empty", text: "No criteria match these filters." }));
@@ -1233,13 +1269,17 @@ function renderReport() {
 }
 
 function sessionPayload() {
+  const page = getChecklistPage();
   return {
     tool: { name: TOOL_NAME, version: TOOL_VERSION },
     standard: checklist.meta.standard,
     exportedAt: new Date().toISOString(),
+    checklistScope: page ? { pageId: page.id, pageUrl: page.url, pageTitle: page.title || "" } : null,
     session,
     criteria: checklist.criteria.map((c) => ({
-      id: c.id, title: c.title, level: c.level, principle: c.principle, ...getResult(c.id)
+      id: c.id, title: c.title, level: c.level, principle: c.principle,
+      pageUrl: page ? page.url : "",
+      ...getResult(c.id)
     }))
   };
 }
