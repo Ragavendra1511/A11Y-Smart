@@ -18,6 +18,24 @@
     </div>
   </header>
 
+  <section class="project-manager" aria-labelledby="project-manager-title">
+    <h2 id="project-manager-title">Audit project pages</h2>
+    <p class="muted">Register the pages included in this audit. Scanning an unregistered page adds it automatically. Existing scan history is retained.</p>
+    <div class="field">
+      <label for="project-page-url">Page URL</label>
+      <input id="project-page-url" type="url" inputmode="url" placeholder="https://example.com/about">
+    </div>
+    <div class="field">
+      <label for="project-page-title">Page name (optional)</label>
+      <input id="project-page-title" type="text" placeholder="About us">
+    </div>
+    <div class="actions">
+      <button type="button" id="btn-add-project-page" class="primary">Add URL</button>
+      <button type="button" id="btn-add-current-page">Add current page</button>
+    </div>
+    <div id="project-pages" role="list" aria-label="Registered audit pages"></div>
+  </section>
+
   <div class="tablist" role="tablist" aria-label="Sections">
     <button type="button" role="tab" id="tab-scan" aria-controls="panel-scan" aria-selected="true">Scan</button>
     <button type="button" role="tab" id="tab-inspect" aria-controls="panel-inspect" aria-selected="false" tabindex="-1">Inspect</button>
