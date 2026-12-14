@@ -205,3 +205,24 @@ button[aria-pressed="true"] { background: var(--warn); color: #fff; border-color
 .aria-inspector .aria-error { color: var(--fail); }
 .aria-inspector .aria-warning { color: var(--warn); }
 .aria-inspector code { overflow-wrap: anywhere; }
+
+.project-manager {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  padding: 0.65rem 0.75rem;
+  margin: 0.75rem 0;
+}
+.project-manager h2 { margin-top: 0; }
+.project-page {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-top: 1px solid var(--line);
+  padding: 0.5rem 0;
+}
+.project-page-info { display: flex; flex-direction: column; min-width: 0; flex: 1 1 12rem; }
+.project-page-info strong, .project-page-url { overflow-wrap: anywhere; }
+.project-page button[aria-current="page"] { border-color: var(--accent); font-weight: 700; }
