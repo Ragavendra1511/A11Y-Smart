@@ -287,13 +287,39 @@ function showTab(tabId) {
   if (tab && selectTabFn) selectTabFn(tab, false);
 }
 
+function getChecklistPage() {
+  if (!session || !session.project || !currentUrl || !isScannable(currentUrl)) return null;
+  const key = auditPageKey(currentUrl);
+  let page = session.project.pages.find((item) => auditPageKey(item.url) === key);
+  if (!page) {
+    page = upsertProjectPage(currentUrl, $("#page-title") && $("#page-title").textContent || "");
+    if (page) {
+      queueSave();
+      renderProjectPages();
+    }
+  }
+  if (page && session.project.selectedPageId !== page.id) {
+    session.project.selectedPageId = page.id;
+    session.project.updatedAt = new Date().toISOString();
+    queueSave();
+    renderProjectPages();
+  }
+  return page || null;
+}
+
 function getResult(id) {
-  return session.results[id] || { result: "untested", notes: "", evidence: [] };
+  const page = getChecklistPage();
+  const results = page ? page.checklistResults : session.results;
+  return (results && results[id]) || { result: "untested", notes: "", evidence: [] };
 }
 
 function ensureResult(id) {
-  if (!session.results[id]) session.results[id] = { result: "untested", notes: "", evidence: [] };
-  return session.results[id];
+  const page = getChecklistPage();
+  const results = page
+    ? (page.checklistResults || (page.checklistResults = {}))
+    : session.results;
+  if (!results[id]) results[id] = { result: "untested", notes: "", evidence: [] };
+  return results[id];
 }
 
 function queueSave() {
@@ -333,11 +359,13 @@ async function refreshPageInfo() {
   const tab = await getActiveTab();
   $("#page-title").textContent = (tab && tab.title) || "No page";
   $("#page-url").textContent = (tab && tab.url) || "";
-  renderProjectPages();
   const url = (tab && tab.url) || null;
   if (url !== currentUrl) {
     currentUrl = url;
+    renderProjectPages();
+    renderChecklist();
     renderScanResults();
+    renderReport();
     if (typeof getActiveInspectChecks === "function" && getActiveInspectChecks().length) {
       applyInspectChecks(true);
     }
@@ -1012,6 +1040,21 @@ function filteredCriteria() {
 function renderChecklist() {
   const list = $("#checklist-list");
   list.replaceChildren();
+  const page = getChecklistPage();
+  const scope = $("#checklist-scope");
+  const legacyNote = $("#checklist-legacy-note");
+  if (scope) {
+    scope.textContent = page
+      ? "Page checklist: " + (page.title || page.url) + " (" + page.url + ")"
+      : "No scannable active page. Checklist results cannot be assigned to a page until you open a supported web page.";
+  }
+  if (legacyNote) {
+    const legacyCount = Object.keys(session.results || {}).length;
+    legacyNote.hidden = !legacyCount;
+    legacyNote.textContent = legacyCount
+      ? legacyCount + " legacy session-level checklist result(s) are preserved but have no reliable page attribution. They have not been copied to any page."
+      : "";
+  }
   const items = filteredCriteria();
   if (!items.length) {
     list.append(el("p", { class: "empty", text: "No criteria match these filters." }));
@@ -1048,6 +1091,7 @@ function setResult(c, value, detailsEl) {
 
 function criterionEl(c) {
   const r = getResult(c.id);
+  const pageScopeAvailable = !!getChecklistPage();
   const details = el("details", { "data-sc": c.id });
   if (openIds.has(c.id)) details.open = true;
   details.addEventListener("toggle", () => {
@@ -1083,7 +1127,7 @@ function criterionEl(c) {
   const radios = el("div", { class: "radios" });
   for (const value of RESULT_ORDER) {
     const id = `r-${c.id}-${value}`;
-    const input = el("input", { type: "radio", name: "res-" + c.id, id, value });
+    const input = el("input", { type: "radio", name: "res-" + c.id, id, value, disabled: !pageScopeAvailable });
     input.checked = r.result === value;
     input.addEventListener("change", () => setResult(c, value, details));
     radios.append(el("label", { for: id }, input, RESULT_LABELS[value]));
@@ -1092,7 +1136,7 @@ function criterionEl(c) {
   body.append(fieldset);
 
   const noteId = "n-" + c.id;
-  const notes = el("textarea", { id: noteId, rows: "3" });
+  const notes = el("textarea", { id: noteId, rows: "3", disabled: !pageScopeAvailable });
   notes.value = r.notes || "";
   notes.addEventListener("input", () => { ensureResult(c.id).notes = notes.value; queueSave(); });
   body.append(el("div", { class: "field" }, el("label", { for: noteId, text: `Notes for ${c.id}` }), notes));
@@ -1101,7 +1145,7 @@ function criterionEl(c) {
   renderEvidence(c, evidenceBox);
   body.append(el("h4", { text: "Evidence" }), evidenceBox);
   body.append(el("div", { class: "actions" },
-    el("button", { type: "button", text: "Capture screenshot", "aria-label": `Capture screenshot of the current page for ${c.id}`, onclick: () => captureEvidence(c, evidenceBox) }),
+    el("button", { type: "button", text: "Capture screenshot", disabled: !pageScopeAvailable, "aria-label": `Capture screenshot of the current page for ${c.id}`, onclick: () => captureEvidence(c, evidenceBox) }),
     el("button", { type: "button", text: "Copy defect text", "aria-label": `Copy defect text for ${c.id}`, onclick: () => copyDefect(c) })
   ));
 
@@ -1233,13 +1277,17 @@ function renderReport() {
 }
 
 function sessionPayload() {
+  const page = getChecklistPage();
   return {
     tool: { name: TOOL_NAME, version: TOOL_VERSION },
     standard: checklist.meta.standard,
     exportedAt: new Date().toISOString(),
+    checklistScope: page ? { pageId: page.id, pageUrl: page.url, pageTitle: page.title || "" } : null,
     session,
     criteria: checklist.criteria.map((c) => ({
-      id: c.id, title: c.title, level: c.level, principle: c.principle, ...getResult(c.id)
+      id: c.id, title: c.title, level: c.level, principle: c.principle,
+      pageUrl: page ? page.url : "",
+      ...getResult(c.id)
     }))
   };
 }

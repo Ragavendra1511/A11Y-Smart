@@ -131,6 +131,12 @@ Use fixture pages with known positive and negative examples.
 | CHK-005 | Open criterion guidance and Understanding link | Criterion, level, guidance and destination are accurate. | High | Not Run |
 | CHK-006 | Set different results for the same criterion on two pages | Detect and document whether results are currently shared at session level. | High | Not Run |
 | CHK-007 | Export checklist | Supported criterion, result, notes and evidence references are included. | Medium | Not Run |
+| CHK-008 | Set different results for the same criterion on two registered pages | Each page retains its own result, notes and evidence without overwriting the other page. | Critical | Not Run |
+| CHK-009 | Switch the active browser tab/page while the checklist is open | Checklist scope and displayed results follow the active page; edits are never written to the previously selected page. | Critical | Not Run |
+| CHK-010 | Reload the extension and reopen each page | Page-specific results, notes and screenshot evidence persist for the correct page. | High | Not Run |
+| CHK-011 | Load a session containing legacy session-level checklist results | Legacy data remains preserved and is not silently copied to registered pages. | High | Not Run |
+| CHK-012 | Export JSON while viewing a registered page | Export identifies the checklist page scope and includes that page's criterion results. | Medium | Not Run |
+| CHK-013 | Open a restricted or unsupported browser page | The UI explains that page-scoped checklist editing requires a supported page. | Medium | Not Run |
 
 ### G. Issues and evidence
 
@@ -252,7 +258,7 @@ Document the expected outcome for each fixture independently. Do not use the ext
 2. Iframe screenshot evidence and contrast sampling may not cover every frame.
 3. Custom Inspect and highlight paths may not comprehensively traverse Shadow DOM.
 4. Custom accessible-name logic is heuristic and is not a standards-complete accessible-name computation.
-5. Checklist results may currently be shared at session level rather than stored per page.
+5. Legacy checklist results created before page-scoped storage remain session-level because their original page attribution is unknown; new checklist results are stored per registered page.
 6. Full multi-page audit projects, consolidated PDF reporting and regression comparison are future capabilities.
 
 ## 9. Audit project and page registry (Phase 4.1)
