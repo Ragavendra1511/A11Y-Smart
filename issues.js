@@ -275,13 +275,13 @@ function createIssueFromInspect(item, page) {
   announce("Issue created from visual inspection finding. Replace the description with your summary, then capture a screenshot or generate the draft.");
 }
 
-async function syncManualIssueFinding(issue) {
+function syncManualIssueFinding(issue) {
   if (!issue || !String(issue.oneLiner || "").trim() || !window.A11ySmartSessionMigration) return;
   window.A11ySmartSessionMigration.addManualIssueFindings(issue);
   queueSave();
 }
 
-function createManualIssue() {
+async function createManualIssue() {
   const tab = await getActiveTab();
   const issue = newIssue({
     url: (tab && tab.url) || "",
