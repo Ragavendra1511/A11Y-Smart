@@ -289,6 +289,7 @@ Document the expected outcome for each fixture independently. Do not use the ext
 | PRJ-022 | Project dashboard issue association | Issue draft totals and unassigned counts match registered page associations; unassigned records remain visible. | Medium | Not Run |
 | PRJ-023 | Project dashboard page-level table | Each page displays its own scan state, finding counts, checklist progress and issue draft count. | High | Not Run |
 | PRJ-024 | Dashboard refresh after updates | Add/scan pages, update checklist results and create/edit issues; dashboard values refresh without requiring a new session. | High | Not Run |
+| PRJ-025 | Dashboard rendering regression | Open the project page registry and verify the dashboard renders once without recursion or a stack overflow; verify it refreshes after page changes. | Critical | Not Run |
 
 **Scope note:** This increment adds a project-level page registry only. Checklist outcomes, guided progress, issue ownership and reporting are still session-wide and are not yet page-scoped. Do not interpret the page registry as a complete multi-page audit workflow until later Phase 4 increments are implemented.
 
