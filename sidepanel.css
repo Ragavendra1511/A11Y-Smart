@@ -184,3 +184,14 @@ button[aria-pressed="true"] { background: var(--warn); color: #fff; border-color
 .guided-card h4 { margin-top: 0.25rem; }
 .guided-item-box { margin: 0.5rem 0; padding: 0.5rem 0.65rem; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); }
 .guided-img-preview { max-width: 100%; max-height: 180px; object-fit: contain; border: 1px solid var(--line); background: var(--surface); display: block; margin-bottom: 0.4rem; }
+
+.name-inspector { border: 1px solid var(--line); border-radius: 4px; padding: 0.6rem; margin: 0.75rem 0; background: var(--surface); }
+.name-inspector h3 { margin-top: 0; }
+.name-inspector .name-value { border-left: 3px solid var(--accent); padding: 0.45rem 0.6rem; background: var(--paper); overflow-wrap: anywhere; }
+.name-inspector .name-grid { display: grid; grid-template-columns: minmax(7rem, 0.35fr) minmax(0, 1fr); gap: 0.25rem 0.6rem; margin: 0.5rem 0; }
+.name-inspector .name-grid dt { font-weight: 600; }
+.name-inspector .name-grid dd { margin: 0; overflow-wrap: anywhere; }
+.name-inspector .name-warning { color: var(--warn); }
+.name-inspector pre { max-height: 12rem; }
+.name-inspector button:disabled { opacity: 0.55; cursor: not-allowed; }
+@media (max-width: 24rem) { .name-inspector .name-grid { grid-template-columns: 1fr; } }
