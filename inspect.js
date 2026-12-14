@@ -1778,6 +1778,7 @@ async function runFocusSequenceRecorder() {
       }
     } catch (err) { /* frame may have navigated */ }
   }
+  allRecords.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
   focusSequenceActive = false;
   if (button) button.textContent = "Start focus sequence recording";
   if (status) status.textContent = `Captured ${allRecords.length} focus change(s) across ${stopped} accessible frame(s). This is observed interaction evidence, not a conformance verdict.`;
