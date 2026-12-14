@@ -1450,6 +1450,7 @@ async function resetSession() {
   openIds.clear();
   await saveNow();
   $("#site-name").value = "";
+  renderProjectPages();
   renderChecklist();
   renderScanResults();
   renderIssues();
