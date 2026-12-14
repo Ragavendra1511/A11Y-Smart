@@ -295,3 +295,36 @@ test("ignores unsupported legacy triage statuses", () => {
   window.__A11Y_SMART_ACTIVE_SESSION__ = session;
   assert.equal(api.updateScanFindingAssessment(legacy.scans[0], legacy.scans[0].violations[0], legacy.scans[0].violations[0].nodes[0], "unknown"), 0);
 });
+test("uses frame-aware triage keys for repeated selectors in different frames", () => {
+  const { api } = loadMigration();
+  const scan = {
+    url: "https://example.test/frames",
+    violations: [{ id: "button-name", nodes: [
+      { target: ["#submit"], frameId: 0, frameUrl: "https://example.test/frame-a" },
+      { target: ["#submit"], frameId: 2, frameUrl: "https://example.test/frame-b" }
+    ] }]
+  };
+  const rule = scan.violations[0];
+  const legacyKey = "https://example.test/frames||button-name||#submit";
+  const session = api.normalizeSession({ scans: [scan], triage: { [legacyKey]: { status: "fp", reason: "Ambiguous old frame" } } });
+  const [first, second] = session.findings;
+  assert.equal(first.assessment.status, "open");
+  assert.equal(second.assessment.status, "open");
+  const frameKey = (node) => legacyKey + "||frame:" + node.frameId + "||" + encodeURIComponent(node.frameUrl);
+  session.triage[frameKey(rule.nodes[0])] = { status: "valid", reason: "Frame A confirmed" };
+  session.triage[frameKey(rule.nodes[1])] = { status: "fp", reason: "Frame B false positive" };
+  const refreshed = api.normalizeSession(session);
+  assert.equal(refreshed.findings[0].assessment.status, "confirmed");
+  assert.equal(refreshed.findings[0].assessment.rationale, "Frame A confirmed");
+  assert.equal(refreshed.findings[1].assessment.status, "false-positive");
+  assert.equal(refreshed.findings[1].assessment.rationale, "Frame B false positive");
+});
+
+test("continues to apply legacy triage when the selector is unique", () => {
+  const { api } = loadMigration();
+  const session = legacySession();
+  const normalized = api.normalizeSession(session);
+  const save = normalized.findings.find((finding) => finding.target.selector === "#save");
+  assert.equal(save.assessment.status, "confirmed");
+  assert.equal(save.assessment.rationale, "Confirmed manually");
+});
