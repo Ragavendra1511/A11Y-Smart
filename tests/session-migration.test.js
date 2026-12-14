@@ -100,6 +100,19 @@ test("preserves finding assessment and evidence while refreshing scan-derived re
   assert.deepEqual(Array.from(refreshed.evidence.notes), ["Retest screenshot attached"]);
 });
 
+test("uses updated legacy triage as the source of truth over a stale migrated assessment", () => {
+  const migration = loadMigration();
+  const session = migration.normalizeSession(legacySession());
+  const finding = session.findings.find((f) => f.target.selector === "#save");
+  finding.assessment.status = "resolved";
+  session.triage["https://example.test/page||button-name||#save"] = { status: "fp", reason: "Not a user-facing control" };
+
+  const normalized = migration.normalizeSession(session);
+  const refreshed = normalized.findings.find((f) => f.id === finding.id);
+  assert.equal(refreshed.assessment.status, "false-positive");
+  assert.equal(refreshed.assessment.rationale, "Not a user-facing control");
+});
+
 test("retains non-scan findings already stored in the session", () => {
   const migration = loadMigration();
   const session = legacySession();
