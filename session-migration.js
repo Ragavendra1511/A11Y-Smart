@@ -193,9 +193,23 @@
     return session;
   }
 
+  function getFindingSummary(input) {
+    const findings = input && Array.isArray(input.findings) ? input.findings : [];
+    const bySource = {};
+    const byStatus = {};
+    findings.forEach((finding) => {
+      const source = finding && finding.source && finding.source.module || "unknown";
+      const status = finding && finding.assessment && finding.assessment.status || "unknown";
+      bySource[source] = (bySource[source] || 0) + 1;
+      byStatus[status] = (byStatus[status] || 0) + 1;
+    });
+    return { total: findings.length, bySource, byStatus };
+  }
+
   window.A11ySmartSessionMigration = Object.freeze({
     schemaVersion: SESSION_SCHEMA_VERSION,
     normalizeSession,
+    getFindingSummary,
     findingsFromScans,
     addInspectFinding,
     addGuidedFinding,
