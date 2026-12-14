@@ -369,8 +369,9 @@ function textBox(ctx, a, width) {
 }
 
 function drawAnnotations(ctx, anns, width) {
-  const line = Math.max(3, width / 300);
-  const radius = Math.max(12, width / 90);
+  // Keep auto-generated element boxes subtle at the screenshot's rendered size.
+  const line = Math.max(1.5, width / 900);
+  const radius = Math.max(10, width / 110);
   anns.forEach((a) => {
     if (a.type === "redact") {
       ctx.fillStyle = "#000";
@@ -378,7 +379,7 @@ function drawAnnotations(ctx, anns, width) {
     } else if (a.type === "box") {
       ctx.lineJoin = "round";
       ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = line + 3;
+      ctx.lineWidth = line + 1.5;
       ctx.strokeRect(a.x, a.y, a.w, a.h);
       ctx.strokeStyle = "#e11d48";
       ctx.lineWidth = line;
@@ -488,7 +489,12 @@ async function captureForIssue(issue, nodeIndex) {
       const boxNum = hasNodeIndex ? nodeIndex + 1 : i + 1;
       annotations.push({ type: "box", n: boxNum, x: x1 * scale, y: y1 * scale, w: (x2 - x1) * scale, h: (y2 - y1) * scale });
     });
-    const shot = { id: newId(), time: new Date().toISOString(), url: tab.url, title: tab.title, src: base.src, width: base.width, height: base.height, annotations };
+    const shot = {
+      id: newId(), time: new Date().toISOString(), url: tab.url, title: tab.title,
+      src: base.src, width: base.width, height: base.height, annotations,
+      // Keep instance captures attached to the exact grouped element occurrence.
+      nodeIndex: hasNodeIndex ? nodeIndex : null
+    };
     shot.annotated = await renderAnnotated(shot);
     issue.shots.push(shot);
     queueSave();
@@ -918,6 +924,39 @@ function fieldRow(labelText, control, note) {
   return el("div", { class: "field" }, el("label", { for: control.id, text: labelText }), control, note ? el("span", { class: "muted", text: note }) : null);
 }
 
+function renderIssueShot(issue, s, i) {
+  const descriptionId = `shot-description-${issue.id}-${i}`;
+  const fallbackAlt = `Screenshot ${i + 1} of ${s.title || s.url || s.fileName || "the page"}`;
+  const shotImage = el("img", { src: s.annotated || s.src, alt: String(s.description || "").trim() || fallbackAlt });
+  const description = el("textarea", {
+    id: descriptionId,
+    rows: "2",
+    "aria-label": `Evidence description for screenshot ${i + 1}`,
+    placeholder: "Describe what this screenshot demonstrates (optional)"
+  });
+  description.value = s.description || "";
+  description.addEventListener("input", () => {
+    s.description = description.value;
+    shotImage.alt = description.value.trim() || fallbackAlt;
+    queueSave();
+  });
+  return el("li", { "data-shot": s.id },
+    shotImage,
+    el("div", { class: "field" },
+      el("label", { for: descriptionId, text: "Evidence description" }),
+      description,
+      el("span", { class: "muted", text: "This description is included as a caption in the exported HTML report." })),
+    el("div", { class: "actions" },
+      el("button", { type: "button", text: "Edit annotations", "aria-label": `Edit annotations on screenshot ${i + 1}`, onclick: () => openAnnotator(issue, s) }),
+      el("button", { type: "button", text: "Copy image", "aria-label": `Copy screenshot ${i + 1} to the clipboard`, onclick: () => copyImage(s.annotated || s.src) }),
+      el("button", { type: "button", text: "Download", "aria-label": `Download screenshot ${i + 1}`, onclick: () => {
+        const issueNum = Math.max(1, state.issues.indexOf(issue) + 1);
+        const name = issue.shots.length > 1 ? `issue-${issueNum}-${i + 1}.jpg` : `issue-${issueNum}.jpg`;
+        downloadImage(name, s.annotated || s.src);
+      } }),
+      el("button", { type: "button", text: "Remove", "aria-label": `Remove screenshot ${i + 1}`, onclick: () => { issue.shots.splice(i, 1); queueSave(); rerenderIssue(issue, null); announce("Screenshot removed."); } })));
+}
+
 function buildIssueBody(issue) {
   const id = issue.id;
   const tpl = getTemplate(issue.templateId);
@@ -965,48 +1004,28 @@ function buildIssueBody(issue) {
 
   if (issue.nodes && issue.nodes.length) {
     out.push(el("h4", { text: "Elements in this issue" }),
-      el("ul", { class: "nodes" }, issue.nodes.map((n, i) => el("li", { class: "node" },
-        el("p", {}, `Element ${i + 1}: `, el("code", { text: selectorText(n.target) })),
-        n.summary ? el("pre", { class: "finding-summary", text: n.summary }) : null,
-        el("button", { type: "button", text: "Scroll to it and capture", "aria-label": `Scroll to element ${i + 1} and capture a screenshot`, onclick: () => captureForIssue(issue, i) })))));
+      el("ul", { class: "nodes" }, issue.nodes.map((n, i) => {
+        const nodeShots = issue.shots.map((s, index) => ({ shot: s, index }))
+          .filter(({ shot }) => shot.nodeIndex === i);
+        return el("li", { class: "node" },
+          el("p", {}, `Element ${i + 1}: `, el("code", { text: selectorText(n.target) })),
+          n.summary ? el("pre", { class: "finding-summary", text: n.summary }) : null,
+          el("button", { type: "button", text: "Scroll to it and capture", "aria-label": `Scroll to element ${i + 1} and capture a screenshot`, onclick: () => captureForIssue(issue, i) }),
+          nodeShots.length ? el("div", { class: "node-evidence" },
+            el("h5", { text: `Screenshots for element ${i + 1}` }),
+            el("ul", { class: "evidence-list" }, nodeShots.map(({ shot, index }) => renderIssueShot(issue, shot, index)))
+          ) : null
+        );
+      })));
   }
 
+  const unassignedShots = issue.shots.map((s, index) => ({ shot: s, index }))
+    .filter(({ shot }) => !Number.isInteger(shot.nodeIndex));
   out.push(el("h4", { text: "Screenshots" }));
-  if (!issue.shots.length) out.push(el("p", { class: "muted", text: "No screenshots yet." }));
-  else {
-    out.push(el("ul", { class: "evidence-list" }, issue.shots.map((s, i) => {
-      const descriptionId = `shot-description-${issue.id}-${i}`;
-      const fallbackAlt = `Screenshot ${i + 1} of ${s.title || s.url || s.fileName || "the page"}`;
-      const shotImage = el("img", { src: s.annotated || s.src, alt: String(s.description || "").trim() || fallbackAlt });
-      const description = el("textarea", {
-        id: descriptionId,
-        rows: "2",
-        "aria-label": `Evidence description for screenshot ${i + 1}`,
-        placeholder: "Describe what this screenshot demonstrates (optional)"
-      });
-      description.value = s.description || "";
-      description.addEventListener("input", () => {
-        s.description = description.value;
-        shotImage.alt = description.value.trim() || fallbackAlt;
-        queueSave();
-      });
-      return el("li", { "data-shot": s.id },
-        shotImage,
-        el("div", { class: "field" },
-          el("label", { for: descriptionId, text: "Evidence description" }),
-          description,
-          el("span", { class: "muted", text: "This description is included as a caption in the exported HTML report." })),
-        el("div", { class: "actions" },
-          el("button", { type: "button", text: "Edit annotations", "aria-label": `Edit annotations on screenshot ${i + 1}`, onclick: () => openAnnotator(issue, s) }),
-          el("button", { type: "button", text: "Copy image", "aria-label": `Copy screenshot ${i + 1} to the clipboard`, onclick: () => copyImage(s.annotated || s.src) }),
-          el("button", { type: "button", text: "Download", "aria-label": `Download screenshot ${i + 1}`, onclick: () => {
-            const issueNum = Math.max(1, state.issues.indexOf(issue) + 1);
-            const name = issue.shots.length > 1 ? `issue-${issueNum}-${i + 1}.jpg` : `issue-${issueNum}.jpg`;
-            downloadImage(name, s.annotated || s.src);
-          } }),
-          el("button", { type: "button", text: "Remove", "aria-label": `Remove screenshot ${i + 1}`, onclick: () => { issue.shots.splice(i, 1); queueSave(); rerenderIssue(issue, null); announce("Screenshot removed."); } })));
-    })));
-  }
+  if (!unassignedShots.length) out.push(el("p", { class: "muted", text: "No general screenshots yet." }));
+  else out.push(el("ul", { class: "evidence-list" },
+    unassignedShots.map(({ shot, index }) => renderIssueShot(issue, shot, index))
+  ));
   const fileIn = el("input", { type: "file", id: `file-${id}`, accept: "image/*", multiple: true, hidden: true });
   fileIn.addEventListener("change", async () => {
     const picked = Array.from(fileIn.files || []);
