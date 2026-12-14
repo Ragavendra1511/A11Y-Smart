@@ -259,14 +259,43 @@ function newIssue(opts) {
   return issue;
 }
 
-function createIssueFromRule(scan, v) {
+async function createIssueFromRule(scan, v) {
   const nodes = v.nodes.filter((n) => nodeStatus(scan, v, n) === "valid");
   if (!nodes.length) { announce("Mark at least one element as valid first."); return; }
   const scs = scFromTags(v.tags).filter((id) => criterionFor(id));
+
+  // Transfer screenshots captured in the Scan panel into the matching issue element.
+  // The scan screenshot is already annotated, so retain it as-is rather than drawing
+  // a second box. Resolve intrinsic dimensions so the annotation editor can reopen it.
+  const importedShots = [];
+  for (let nodeIndex = 0; nodeIndex < nodes.length; nodeIndex++) {
+    const node = nodes[nodeIndex];
+    if (!node.screenshot) continue;
+    try {
+      const img = await loadImage(node.screenshot);
+      importedShots.push({
+        id: newId(),
+        time: new Date().toISOString(),
+        url: scan.url || "",
+        title: scan.title || "",
+        src: node.screenshot,
+        annotated: node.screenshot,
+        width: img.naturalWidth || img.width,
+        height: img.naturalHeight || img.height,
+        annotations: [],
+        origin: "scan",
+        nodeIndex
+      });
+    } catch (err) {
+      announce(`A screenshot for element ${nodeIndex + 1} could not be transferred: ${err.message}`);
+    }
+  }
+
   const issue = newIssue({
     sc: scs[0] || "", url: scan.url, pageTitle: scan.title, oneLiner: v.help,
     source: { module: v.source === "custom" ? "custom-rule" : "axe", ruleId: v.id, help: v.help, impact: v.impact },
-    nodes: nodes.map((n) => ({ target: n.target, html: n.html, summary: n.summary, frameId: n.frameId, frameUrl: n.frameUrl }))
+    nodes: nodes.map((n) => ({ target: n.target, html: n.html, summary: n.summary, frameId: n.frameId, frameUrl: n.frameUrl })),
+    shots: importedShots
   });
   if (window.A11ySmartSessionMigration) {
     issue.findingIds = window.A11ySmartSessionMigration.findScanFindingIds(scan, v, nodes);
@@ -281,7 +310,10 @@ function createIssueFromRule(scan, v) {
   renderIssues();
   const one = $(`#one-${issue.id}`);
   if (one) one.focus();
-  announce(`Issue created from ${nodes.length} valid ${nodes.length === 1 ? "element" : "elements"}. Replace the description with your own one-line summary, then capture a screenshot or generate the draft.`);
+  const evidenceMessage = importedShots.length
+    ? ` ${importedShots.length} existing element screenshot${importedShots.length === 1 ? " was" : "s were"} transferred.`
+    : "";
+  announce(`Issue created from ${nodes.length} valid ${nodes.length === 1 ? "element" : "elements"}.${evidenceMessage} Replace the description with your own one-line summary, then capture more evidence or generate the draft.`);
 }
 
 function createIssueFromInspect(item, page) {
