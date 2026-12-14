@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Table accessibility fixture</title><style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem}table{border-collapse:collapse;margin:1rem 0 2rem}th,td{border:1px solid #777;padding:.5rem;text-align:left}</style></head><body>
+<h1>Table accessibility examples</h1><h2>Expected pass: data table with caption and header associations</h2>
+<table><caption>Quarterly support requests</caption><thead><tr><th scope="col">Quarter</th><th scope="col">Requests</th><th scope="col">Resolved</th></tr></thead><tbody><tr><th scope="row">Q1</th><td>120</td><td>110</td></tr><tr><th scope="row">Q2</th><td>95</td><td>90</td></tr></tbody></table>
+<h2>Intentional failure: data presented without header cells</h2><table><tr><td>Product</td><td>Price</td><td>Stock</td></tr><tr><td>Notebook</td><td>₹50</td><td>12</td></tr><tr><td>Pen</td><td>₹10</td><td>40</td></tr></table>
+<h2>Manual review: complex header relationships</h2><table><caption>Monthly totals by team</caption><tr><th rowspan="2" scope="col">Team</th><th colspan="2" scope="colgroup">Month</th></tr><tr><th scope="col">April</th><th scope="col">May</th></tr><tr><th scope="row">QA</th><td>8</td><td>10</td></tr></table>
+</body></html>

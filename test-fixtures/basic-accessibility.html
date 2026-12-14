@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Basic accessibility fixture</title>
+  <style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;max-width:60rem} .good,.bad{padding:1rem;margin:1rem 0;border:1px solid #888} button:focus,a:focus{outline:3px solid #005fcc;outline-offset:2px}</style>
+</head>
+<body>
+  <header><p>A11Y SMART test fixture</p></header>
+  <!-- Intentional: page has no main landmark. -->
+  <div class="good">
+    <h1>Basic accessibility examples</h1>
+    <h2>Correct heading sequence</h2>
+    <p>This section demonstrates a clear heading hierarchy.</p>
+    <h3>Nested topic</h3>
+    <p>Content under the level-three heading.</p>
+    <a href="#details">Read the details</a>
+    <button type="button" aria-label="Refresh sample">↻</button>
+  </div>
+  <div class="bad">
+    <h1>Intentional failures</h1>
+    <!-- Intentional: heading level jumps from h1 to h4. -->
+    <h4>Skipped heading levels</h4>
+    <p>This heading skips h2 and h3.</p>
+    <!-- Intentional: link has no accessible name. -->
+    <a href="#details"><span aria-hidden="true">→</span></a>
+    <!-- Intentional: button has no accessible name. -->
+    <button type="button"><span aria-hidden="true">×</span></button>
+  </div>
+  <section id="details" aria-labelledby="details-title">
+    <h2 id="details-title">Details section</h2>
+    <p>This section has an accessible name but is not a substitute for the missing main landmark.</p>
+  </section>
+  <footer><p>Fixture footer</p></footer>
+</body>
+</html>

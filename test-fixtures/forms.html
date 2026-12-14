@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Form accessibility fixture</title><style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;max-width:50rem}form{padding:1rem;border:1px solid #888;margin:1rem 0}label{display:block;margin-top:1rem}input{font:inherit;padding:.4rem;max-width:100%}</style></head><body>
+<h1>Form accessibility examples</h1><form>
+<h2>Expected pass: associated label</h2><label for="full-name">Full name</label><input id="full-name" name="full-name" autocomplete="name">
+<h2>Expected pass: aria-label</h2><input type="search" aria-label="Search articles" name="q">
+<h2>Expected pass: labelled by</h2><span id="account-label">Account number</span><input aria-labelledby="account-label" name="account">
+<h2>Intentional failure: placeholder used as the only label</h2><input name="email-placeholder" type="email" placeholder="Email address">
+<h2>Intentional failure: no accessible label</h2><input name="unlabelled" type="text">
+<h2>Required and error messaging example</h2><label for="postal">Postal code (required)</label><input id="postal" name="postal" required aria-describedby="postal-help"><p id="postal-help">Enter the postal code for your address.</p>
+<p><button type="submit">Submit sample (no data is sent)</button></p></form>
+<script>document.querySelector('form').addEventListener('submit',function(e){e.preventDefault();});</script></body></html>
