@@ -277,6 +277,12 @@ Document the expected outcome for each fixture independently. Do not use the ext
 | PRJ-010 | Load a session created before this feature | Existing scans remain intact and their page URLs are represented in the registry. |
 | PRJ-011 | Start a new session | The registry is cleared with the rest of the session; prior session data is not silently merged. |
 | PRJ-012 | Use keyboard only with page controls | All inputs and actions are keyboard operable and status messages are announced. |
+| PRJ-013 | Review page registry counts | Each page displays counts for its associated canonical findings and issue drafts. | High | Not Run |
+| PRJ-014 | Create issues from scan and Inspect on different pages | Each issue is associated with the matching registered page, and the page counts update. | Critical | Not Run |
+| PRJ-015 | Filter issues by registered page | Only issues associated with the selected page are displayed; All project pages restores the full list. | High | Not Run |
+| PRJ-016 | Edit an issue URL to another registered page | The issue's page association and page-level counts update to the new page. | High | Not Run |
+| PRJ-017 | Load an existing session with findings and issues | Existing records are associated with matching pages by URL without losing finding links or issue data. | High | Not Run |
+| PRJ-018 | Create an issue for a URL not in the registry | The issue remains visible under All project pages and is clearly labelled Unassigned page. | Medium | Not Run |
 
 **Scope note:** This increment adds a project-level page registry only. Checklist outcomes, guided progress, issue ownership and reporting are still session-wide and are not yet page-scoped. Do not interpret the page registry as a complete multi-page audit workflow until later Phase 4 increments are implemented.
 
