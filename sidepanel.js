@@ -208,7 +208,9 @@ function renderProjectPages() {
   pages.forEach((page) => {
     const selected = page.id === session.project.selectedPageId;
     const label = page.title || page.url;
-    const state = page.lastScannedAt ? "Scanned " + fmtTime(page.lastScannedAt) : "Not scanned";
+    const state = page.lastScannedAt ? "Last scanned " + fmtTime(page.lastScannedAt)
+      : page.status === "in-progress" ? "Scan in progress"
+      : page.status === "scan-failed" ? "Last scan failed" : "Not scanned";
     const item = el("div", { class: "project-page", role: "listitem" },
       el("div", { class: "project-page-info" },
         el("strong", { text: label }),
@@ -331,6 +333,7 @@ async function refreshPageInfo() {
   const tab = await getActiveTab();
   $("#page-title").textContent = (tab && tab.title) || "No page";
   $("#page-url").textContent = (tab && tab.url) || "";
+  renderProjectPages();
   const url = (tab && tab.url) || null;
   if (url !== currentUrl) {
     currentUrl = url;
@@ -635,6 +638,12 @@ async function runScan() {
     announce(`Scan complete: ${scan.violations.length} failing rules on ${elements} elements across ${framesScanned} frame(s)${skippedNote}; ${scan.incomplete.length} rules need review.`);
     $("#scan-results h3").focus();
   } catch (err) {
+    if (auditPage) {
+      auditPage.status = "scan-failed";
+      session.project.updatedAt = new Date().toISOString();
+      renderProjectPages();
+      queueSave();
+    }
     let msg = err && err.message ? err.message : String(err);
     if (/file/i.test(tab.url) && /cannot access|permission/i.test(msg)) {
       msg += " For local files, turn on Allow access to file URLs for this extension.";
